@@ -57,14 +57,22 @@ document.addEventListener('DOMContentLoaded', () => {
   const sideBySideGrid = document.getElementById('side-wrapper') || document.getElementById('side-by-side-grid');
   const sideOrigImg = document.getElementById('img-side-orig') || document.getElementById('side-orig-img');
   const sideHeatImg = document.getElementById('img-side-heat') || document.getElementById('side-heat-img');
+  const sideMaskImg = document.getElementById('img-side-mask');
   const singleHeatmapBox = document.getElementById('overlay-wrapper') || document.getElementById('single-heatmap-box');
   const singleHeatImg = document.getElementById('img-single-overlay') || document.getElementById('single-heat-img');
+  const singleMaskBox = document.getElementById('mask-wrapper');
+  const singleMaskImg = document.getElementById('img-binary-mask');
+  const binaryMaskCaption = document.getElementById('binary-mask-caption');
   const singleBboxBox = document.getElementById('bbox-wrapper') || document.getElementById('single-bbox-box');
   const singleBboxImg = document.getElementById('img-bbox') || document.getElementById('single-bbox-img');
+  const splitRightBadge = document.getElementById('split-right-badge');
+  const splitTargetButtons = document.querySelectorAll('.split-target-btn');
+  const bboxRegionsBar = document.getElementById('bbox-regions-bar');
   const opacitySlider = document.getElementById('opacity-slider');
   const opacityVal = document.getElementById('opacity-val');
-  const opacityControlWrapper = document.getElementById('opacity-control') || document.getElementById('opacity-control-wrapper');
+  const opacityControlWrapper = document.getElementById('split-toolbar') || document.getElementById('opacity-control');
   const modeButtons = document.querySelectorAll('.view-toggle-btn, .mode-btn');
+  const filterPills = document.querySelectorAll('.filter-pill');
 
   // Multi-Stream Elements
   const streamSpatialImg = document.getElementById('stream-spatial-img');
@@ -103,6 +111,8 @@ document.addEventListener('DOMContentLoaded', () => {
   // State
   let currentAnalysisData = null;
   let activeSampleId = null;
+  let activeFilter = 'all';
+  let splitLayer = 'overlay';
   let isDraggingSlider = false;
   let activeApiBase = localStorage.getItem('forensic_api_url') || localStorage.getItem('forgesight_api_url') || '';
   let backendOnline = false;
@@ -226,6 +236,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const card = document.createElement('div');
       card.className = 'sample-card';
       card.dataset.id = sample.id;
+      card.dataset.category = sample.category;
 
       const badgeClass = `badge-${sample.category.toLowerCase().replace(/[^a-z]/g, '')}`;
       card.innerHTML = `
@@ -236,7 +247,7 @@ document.addEventListener('DOMContentLoaded', () => {
         <div class="sample-title">${sample.title}</div>
         <div class="sample-desc">${sample.description}</div>
         <div class="sample-action">
-          <span>Analyze Image</span>
+          <span>Inspect Output</span>
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <line x1="5" y1="12" x2="19" y2="12"></line>
             <polyline points="12 5 19 12 12 19"></polyline>
@@ -248,12 +259,37 @@ document.addEventListener('DOMContentLoaded', () => {
         document.querySelectorAll('.sample-card').forEach((c) => c.classList.remove('active'));
         card.classList.add('active');
         activeSampleId = sample.id;
-        runSampleAnalysis(sample.id);
+        runSampleAnalysis(sample.id, { scroll: true });
       });
 
       samplesGrid.appendChild(card);
     });
+
+    applySampleFilter(activeFilter);
+
+    // Preload the first benchmark sample on initial load without scrolling
+    if (!currentAnalysisData && samples.length > 0) {
+      const firstCard = samplesGrid.querySelector('.sample-card');
+      if (firstCard) firstCard.classList.add('active');
+      activeSampleId = samples[0].id;
+      runSampleAnalysis(samples[0].id, { scroll: false });
+    }
   }
+
+  function applySampleFilter(category) {
+    activeFilter = category;
+    filterPills.forEach((p) => {
+      p.classList.toggle('active', p.dataset.filter === category);
+    });
+    document.querySelectorAll('.sample-card').forEach((card) => {
+      const match = category === 'all' || card.dataset.category === category;
+      card.style.display = match ? '' : 'none';
+    });
+  }
+
+  filterPills.forEach((pill) => {
+    pill.addEventListener('click', () => applySampleFilter(pill.dataset.filter || 'all'));
+  });
 
   // --------------------------------------------------------------------------
   // File Upload & Interaction
@@ -328,12 +364,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function animateLoadingSteps() {
     const steps = [
-      'Tokenizing 16×16 Spatial Patches...',
-      'Computing 2D FFT Frequency Magnitude...',
-      'Extracting SRM Noise Residuals (High-Pass)...',
-      'Cross-Attention Stream Fusion...',
-      'ViT Encoder & Hierarchical Classification...',
-      'Synthesizing Localization Attribution Heatmap...',
+      'Standardizing Input to 512×512 (32×32 Patch Grid)...',
+      'Extracting DINOv3 ViT-S/16 + QKV LoRA (r=64, α=128) Tokens...',
+      'Computing Layer-4 Copy-Move Self-Correlation (48 px Exclusion)...',
+      'Decoding 512×512 Probability Heatmap & Binary Mask...',
+      'Evaluating Detection & Multi-Label Classification Heads...',
     ];
     let stepIndex = 0;
     if (loadingStepText) loadingStepText.textContent = steps[0];
@@ -347,7 +382,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }, 450);
   }
 
-  async function runSampleAnalysis(sampleId) {
+  async function runSampleAnalysis(sampleId, options = { scroll: true }) {
     setUiLoading(true);
     try {
       // 1. Run live PyTorch epoch_020.pth inference if backend is online
@@ -359,10 +394,12 @@ document.addEventListener('DOMContentLoaded', () => {
           const response = await fetch(ep, { method: 'POST', signal: AbortSignal.timeout(8000) });
           if (response.ok) {
             const result = await response.json();
-            displayResults(result);
+            displayResults(result, options);
             const ckpt = result.metadata?.checkpoint || 'epoch_020.pth';
             const ms = result.metadata?.inference_time_ms ?? '';
-            showToast(`Live ${ckpt} sample analysis (${result.verdict}${ms ? ` • ${ms} ms` : ''})`);
+            if (options.scroll) {
+              showToast(`Live ${ckpt} sample analysis (${result.verdict}${ms ? ` • ${ms} ms` : ''})`);
+            }
             return;
           }
         } catch (err) {
@@ -370,10 +407,10 @@ document.addEventListener('DOMContentLoaded', () => {
         }
       }
 
-      // 2. Use pre-computed epoch_020.pth benchmark result (instant, works offline/Vercel)
+      // 2. Use pre-computed epoch_020.pth benchmark result (instant, works offline/GitHub Pages)
       if (window.DEMO_BENCHMARK_DATA?.results?.[sampleId]) {
-        await new Promise((r) => setTimeout(r, 40));
-        displayResults(window.DEMO_BENCHMARK_DATA.results[sampleId]);
+        await new Promise((r) => setTimeout(r, options.scroll ? 40 : 0));
+        displayResults(window.DEMO_BENCHMARK_DATA.results[sampleId], options);
         return;
       }
 
@@ -402,15 +439,14 @@ document.addEventListener('DOMContentLoaded', () => {
           regions_detected_count: isAuthentic ? 0 : 1,
           peak_anomaly_score: isAuthentic ? 0.021 : 0.887,
         },
-        metadata: { inference_time_ms: 68, model_name: 'DINOv3 ViT-S/14 + LoRA (Demo)', backend: 'In-Browser Demo' },
+        metadata: { inference_time_ms: 68, model_name: 'FTT v2 DINOv3 ViT-S/16 + LoRA (Demo)', backend: 'In-Browser Demo' },
         visualizations: {
           original: sample?.thumbnail_base64 || '',
           heatmap: sample?.thumbnail_base64 || '',
           overlay: sample?.thumbnail_base64 || '',
+          binary_mask: sample?.thumbnail_base64 || '',
           bounding_box: sample?.thumbnail_base64 || '',
-          spatial_stream: sample?.thumbnail_base64 || '',
-          fft_stream: '',
-          noise_stream: '',
+          cm_affinity: '',
         },
         filename: sample?.filename || sampleId,
       });
@@ -467,7 +503,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   // --------------------------------------------------------------------------
-  // Client-Side Forensic Processor (Canvas-based FFT & Noise Residuals)
+  // Client-Side FTT v2 Preview Processor (Static Demo Fallback for Uploads)
   // --------------------------------------------------------------------------
   async function runClientSideForensicAnalysis(file) {
     const imgBitmap = await createImageBitmap(file);
@@ -477,109 +513,86 @@ document.addEventListener('DOMContentLoaded', () => {
     const h = 512;
     canvas.width = w;
     canvas.height = h;
-
-    // Draw resized image
     ctx.drawImage(imgBitmap, 0, 0, w, h);
     const originalDataUrl = canvas.toDataURL('image/jpeg', 0.9);
     const imgData = ctx.getImageData(0, 0, w, h);
     const pixels = imgData.data;
 
-    // 1. Spatial Stream (Enhanced contrast / patch view)
-    const spatialCanvas = document.createElement('canvas');
-    spatialCanvas.width = w;
-    spatialCanvas.height = h;
-    const sCtx = spatialCanvas.getContext('2d');
-    sCtx.drawImage(canvas, 0, 0);
-    sCtx.strokeStyle = 'rgba(6, 182, 212, 0.2)';
-    sCtx.lineWidth = 1;
-    for (let x = 0; x < w; x += 32) {
-      sCtx.beginPath();
-      sCtx.moveTo(x, 0);
-      sCtx.lineTo(x, h);
-      sCtx.stroke();
-    }
-    for (let y = 0; y < h; y += 32) {
-      sCtx.beginPath();
-      sCtx.moveTo(0, y);
-      sCtx.lineTo(w, y);
-      sCtx.stroke();
-    }
-    const spatialStream = spatialCanvas.toDataURL('image/jpeg', 0.85);
-
-    // 2. High-Pass Noise Residuals (SRM simulation)
-    const noiseCanvas = document.createElement('canvas');
-    noiseCanvas.width = w;
-    noiseCanvas.height = h;
-    const nCtx = noiseCanvas.getContext('2d');
-    const noiseImgData = nCtx.createImageData(w, h);
-    let edgeEnergy = 0;
-
-    for (let y = 1; y < h - 1; y++) {
-      for (let x = 1; x < w - 1; x++) {
-        const idx = (y * w + x) * 4;
-        const up = ((y - 1) * w + x) * 4;
-        const down = ((y + 1) * w + x) * 4;
-        const left = (y * w + (x - 1)) * 4;
-        const right = (y * w + (x + 1)) * 4;
-
-        // Laplacian high-pass
-        const lap = Math.abs(
-          4 * pixels[idx] - pixels[up] - pixels[down] - pixels[left] - pixels[right]
-        );
-        edgeEnergy += lap;
-        const val = Math.min(255, lap * 3 + 128);
-        noiseImgData.data[idx] = val;
-        noiseImgData.data[idx + 1] = val;
-        noiseImgData.data[idx + 2] = val;
-        noiseImgData.data[idx + 3] = 255;
+    // 1. Patch Block Variance / Layer-4 Self-Correlation Preview (32x32 grid)
+    const gridSize = 32;
+    const cell = w / gridSize;
+    const patchMeans = [];
+    for (let gy = 0; gy < gridSize; gy++) {
+      for (let gx = 0; gx < gridSize; gx++) {
+        let sum = 0;
+        let cnt = 0;
+        for (let py = gy * cell; py < (gy + 1) * cell; py += 2) {
+          for (let px = gx * cell; px < (gx + 1) * cell; px += 2) {
+            const idx = (py * w + px) * 4;
+            sum += 0.299 * pixels[idx] + 0.587 * pixels[idx + 1] + 0.114 * pixels[idx + 2];
+            cnt++;
+          }
+        }
+        patchMeans.push(sum / Math.max(1, cnt));
       }
     }
-    nCtx.putImageData(noiseImgData, 0, 0);
-    const noiseStream = noiseCanvas.toDataURL('image/jpeg', 0.85);
 
-    // 3. FFT Frequency Magnitude Spectrum (Simulation of 2D polar frequencies)
-    const fftCanvas = document.createElement('canvas');
-    fftCanvas.width = w;
-    fftCanvas.height = h;
-    const fCtx = fftCanvas.getContext('2d');
-    const grad = fCtx.createRadialGradient(w / 2, h / 2, 2, w / 2, h / 2, w / 2);
-    grad.addColorStop(0, '#ffffff');
-    grad.addColorStop(0.15, '#38bdf8');
-    grad.addColorStop(0.4, '#1e1b4b');
-    grad.addColorStop(1, '#020617');
-    fCtx.fillStyle = grad;
-    fCtx.fillRect(0, 0, w, h);
-
-    // Add starburst frequency spikes
-    fCtx.strokeStyle = 'rgba(56, 189, 248, 0.4)';
-    fCtx.lineWidth = 1.5;
-    for (let a = 0; a < Math.PI * 2; a += Math.PI / 8) {
-      fCtx.beginPath();
-      fCtx.moveTo(w / 2, h / 2);
-      fCtx.lineTo(w / 2 + Math.cos(a) * (w / 2), h / 2 + Math.sin(a) * (h / 2));
-      fCtx.stroke();
+    const cmCanvas = document.createElement('canvas');
+    cmCanvas.width = w;
+    cmCanvas.height = h;
+    const cmCtx = cmCanvas.getContext('2d');
+    for (let gy = 0; gy < gridSize; gy++) {
+      for (let gx = 0; gx < gridSize; gx++) {
+        const cur = patchMeans[gy * gridSize + gx];
+        let bestDiff = 255;
+        for (let oy = 0; oy < gridSize; oy++) {
+          for (let ox = 0; ox < gridSize; ox++) {
+            if (Math.max(Math.abs(gx - ox), Math.abs(gy - oy)) <= 3) continue; // 48 px Chebyshev exclusion
+            const d = Math.abs(cur - patchMeans[oy * gridSize + ox]);
+            if (d < bestDiff) bestDiff = d;
+          }
+        }
+        const sim = Math.max(0, Math.min(1, 1 - bestDiff / 24));
+        const rC = Math.round(255 * Math.pow(sim, 1.4));
+        const gC = Math.round(140 * Math.pow(sim, 2.0));
+        const bC = Math.round(90 * (1 - sim));
+        cmCtx.fillStyle = `rgb(${rC},${gC},${bC})`;
+        cmCtx.fillRect(gx * cell, gy * cell, cell, cell);
+      }
     }
-    const fftStream = fftCanvas.toDataURL('image/jpeg', 0.85);
+    const cmAffinityUrl = cmCanvas.toDataURL('image/jpeg', 0.85);
 
-    // 4. Anomaly Heatmap & Overlay
+    // 2. Probability Heatmap & Binary Mask Preview
+    const cx = w * 0.48;
+    const cy = h * 0.46;
+    const r = w * 0.21;
     const heatCanvas = document.createElement('canvas');
     heatCanvas.width = w;
     heatCanvas.height = h;
     const hCtx = heatCanvas.getContext('2d');
-    hCtx.fillStyle = '#000000';
+    hCtx.fillStyle = '#090d16';
     hCtx.fillRect(0, 0, w, h);
-
-    const cx = w * 0.45;
-    const cy = h * 0.42;
-    const r = w * 0.22;
-    const heatGrad = hCtx.createRadialGradient(cx, cy, 10, cx, cy, r);
+    const heatGrad = hCtx.createRadialGradient(cx, cy, 12, cx, cy, r);
     heatGrad.addColorStop(0, 'rgba(239, 68, 68, 0.95)');
-    heatGrad.addColorStop(0.5, 'rgba(245, 158, 11, 0.7)');
-    heatGrad.addColorStop(0.8, 'rgba(16, 185, 129, 0.3)');
-    heatGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    heatGrad.addColorStop(0.55, 'rgba(245, 158, 11, 0.72)');
+    heatGrad.addColorStop(0.85, 'rgba(16, 185, 129, 0.32)');
+    heatGrad.addColorStop(1, 'rgba(9, 13, 22, 0)');
     hCtx.fillStyle = heatGrad;
     hCtx.fillRect(0, 0, w, h);
     const heatmapDataUrl = heatCanvas.toDataURL('image/png');
+
+    // Binary Segmentation Mask
+    const maskCanvas = document.createElement('canvas');
+    maskCanvas.width = w;
+    maskCanvas.height = h;
+    const mCtx = maskCanvas.getContext('2d');
+    mCtx.fillStyle = '#000000';
+    mCtx.fillRect(0, 0, w, h);
+    mCtx.fillStyle = '#ffffff';
+    mCtx.beginPath();
+    mCtx.arc(cx, cy, r * 0.68, 0, Math.PI * 2);
+    mCtx.fill();
+    const binaryMaskUrl = maskCanvas.toDataURL('image/png');
 
     // Overlay (original + heatmap)
     const overlayCanvas = document.createElement('canvas');
@@ -587,11 +600,14 @@ document.addEventListener('DOMContentLoaded', () => {
     overlayCanvas.height = h;
     const oCtx = overlayCanvas.getContext('2d');
     oCtx.drawImage(canvas, 0, 0);
-    oCtx.globalAlpha = 0.65;
+    oCtx.globalAlpha = 0.55;
     oCtx.drawImage(heatCanvas, 0, 0);
     const overlayDataUrl = overlayCanvas.toDataURL('image/jpeg', 0.9);
 
     // Bounding Box View
+    const x1 = Math.round(cx - r * 0.7);
+    const y1 = Math.round(cy - r * 0.7);
+    const bw = Math.round(r * 1.4);
     const bboxCanvas = document.createElement('canvas');
     bboxCanvas.width = w;
     bboxCanvas.height = h;
@@ -599,17 +615,17 @@ document.addEventListener('DOMContentLoaded', () => {
     bCtx.drawImage(canvas, 0, 0);
     bCtx.strokeStyle = '#ef4444';
     bCtx.lineWidth = 3;
-    bCtx.strokeRect(cx - r * 0.7, cy - r * 0.7, r * 1.4, r * 1.4);
-    bCtx.fillStyle = 'rgba(239, 68, 68, 0.85)';
-    bCtx.fillRect(cx - r * 0.7, cy - r * 0.7 - 22, 130, 22);
+    bCtx.strokeRect(x1, y1, bw, bw);
+    bCtx.fillStyle = 'rgba(239, 68, 68, 0.88)';
+    bCtx.fillRect(x1, Math.max(0, y1 - 22), 165, 22);
     bCtx.fillStyle = '#ffffff';
     bCtx.font = 'bold 12px sans-serif';
-    bCtx.fillText('ANOMALY REGION', cx - r * 0.7 + 6, cy - r * 0.7 - 6);
+    bCtx.fillText('DEMO REGION #1 (92%)', x1 + 6, Math.max(15, y1 - 6));
     const bboxDataUrl = bboxCanvas.toDataURL('image/jpeg', 0.9);
 
     return {
       status: 'success',
-      framework: 'Multi-Task Vision Transformer (In-Browser Diagnostic Engine)',
+      framework: 'FTT v2 (DINOv3 ViT-S/16 + LoRA + Copy-Move Branch — Static Preview)',
       verdict: 'Tampered',
       verdict_code: 1,
       is_tampered: true,
@@ -628,23 +644,25 @@ document.addEventListener('DOMContentLoaded', () => {
         },
       },
       localization: {
-        tampered_area_percentage: 14.8,
+        tampered_area_percentage: 14.5,
         regions_detected_count: 1,
         peak_anomaly_score: 0.924,
+        bounding_boxes: [
+          { box_orig: [x1, y1, x1 + bw, y1 + bw], area_pct: 14.5, peak_intensity: 0.924 },
+        ],
       },
       metadata: {
-        inference_time_ms: 182,
-        model_name: 'Multi-Task ViT In-Browser Processor',
-        backend: 'Client Canvas + SRM Filter',
+        inference_time_ms: 142,
+        model_name: 'FTT v2 In-Browser Preview (Connect backend for live epoch_020.pth)',
+        backend: 'Static Canvas Preview',
       },
       visualizations: {
         original: originalDataUrl,
         heatmap: heatmapDataUrl,
         overlay: overlayDataUrl,
+        binary_mask: binaryMaskUrl,
         bounding_box: bboxDataUrl,
-        spatial_stream: spatialStream,
-        fft_stream: fftStream,
-        noise_stream: noiseStream,
+        cm_affinity: cmAffinityUrl,
       },
       filename: file.name,
     };
@@ -653,27 +671,32 @@ document.addEventListener('DOMContentLoaded', () => {
   // --------------------------------------------------------------------------
   // Results Rendering
   // --------------------------------------------------------------------------
-  function displayResults(data) {
+  function displayResults(data, options = { scroll: true }) {
     currentAnalysisData = data;
     resultsSection.classList.add('active');
 
-    // Scroll smoothly to results
-    resultsSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (options.scroll) {
+      resultsSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
 
     const isTampered = data.is_tampered;
     const verdict = data.verdict;
     const conf = data.confidence_score;
 
-    // A. Verdict Banner
+    // A. Verdict Banner (crisp SVG shield icons, zero emojis)
     if (verdictBanner) verdictBanner.className = `verdict-banner ${isTampered ? 'tampered' : 'authentic'}`;
-    if (verdictIcon) verdictIcon.textContent = isTampered ? '⚠️' : '✅';
+    if (verdictIcon) {
+      verdictIcon.innerHTML = isTampered
+        ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 2L3 6v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V6l-9-4z"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>'
+        : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 2L3 6v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V6l-9-4z"/><polyline points="9 12 11.5 14.5 16 9.5"/></svg>';
+    }
     if (verdictTitle) verdictTitle.textContent = isTampered
       ? 'TAMPERED / FORGERY DETECTED'
       : 'AUTHENTIC IMAGE VERIFIED';
     const ckptTag = data.metadata?.checkpoint ? ` • Model: ${data.metadata.checkpoint}` : '';
     if (verdictSubstatus) verdictSubstatus.textContent = isTampered
       ? `Confidence: ${conf}% • Localized forensic anomalies detected${ckptTag}`
-      : `Confidence: ${conf}% • Pristine image with coherent sensor pattern${ckptTag}`;
+      : `Confidence: ${conf}% • Pristine image with coherent visual tokens${ckptTag}`;
 
     const forgerType = data.forgery_classification?.predicted_type || 'Unknown';
     if (forgeryTypeChip) forgeryTypeChip.className = `forgery-type-chip ${isTampered ? 'tampered' : 'authentic'}`;
@@ -682,7 +705,7 @@ document.addEventListener('DOMContentLoaded', () => {
       : 'Status: Pristine / Natural';
 
     // B. Stage 1 Binary Detection Card
-    const circumference = 251.2; // 2 * pi * 40
+    const circumference = 251.2;
     const offset = circumference - ((conf || 0) / 100.0) * circumference;
     if (radialProgress) { radialProgress.style.strokeDashoffset = offset; radialProgress.className = `radial-progress ${isTampered ? 'tampered' : 'authentic'}`; }
     if (radialScore) radialScore.textContent = `${conf || 0}%`;
@@ -716,10 +739,11 @@ document.addEventListener('DOMContentLoaded', () => {
     if (valClsInpainting) valClsInpainting.textContent = `${bd.inpainting ?? 0}%`;
     if (barClsInpainting) barClsInpainting.style.width = `${bd.inpainting ?? 0}%`;
 
-    if (statCoverage) statCoverage.textContent = `${data.localization?.tampered_area_percentage ?? (isTampered ? 12.5 : 0)}%`;
+    const areaPct = data.localization?.tampered_area_percentage ?? (isTampered ? 12.5 : 0);
+    if (statCoverage) statCoverage.textContent = `${areaPct}%`;
     if (statPeak) statPeak.textContent = Number(data.localization?.peak_anomaly_score || 0).toFixed(3);
 
-    // D. Forensic Localization Lab
+    // D. Forensic Localization Lab (Heatmaps + Binary Mask + Bounding Box)
     const regionsCount = data.localization?.regions_detected_count ?? (isTampered ? 1 : 0);
     if (regionsFoundBadge) {
       regionsFoundBadge.textContent = isTampered
@@ -727,32 +751,69 @@ document.addEventListener('DOMContentLoaded', () => {
         : 'No Tampering Found';
     }
 
-    const origSrc = data.visualizations.original || '';
-    const heatSrc = data.visualizations.heatmap || '';
-    const overlaySrc = data.visualizations.overlay || heatSrc || origSrc;
-    const bboxSrc = data.visualizations.bounding_box || origSrc;
+    const vis = data.visualizations || {};
+    const origSrc = vis.original || '';
+    const heatSrc = vis.heatmap || '';
+    const overlaySrc = vis.overlay || heatSrc || origSrc;
+    const maskSrc = vis.binary_mask || heatSrc || origSrc;
+    const bboxSrc = vis.bounding_box || origSrc;
+    const cmSrc = vis.cm_affinity || vis.noise_stream || '';
 
-    // Populate split slider images
     if (splitTopImg) splitTopImg.src = origSrc;
-    if (splitBottomImg) splitBottomImg.src = overlaySrc;
+    updateSplitLayer(splitLayer);
 
-    // Side-by-side images
     if (sideOrigImg) sideOrigImg.src = origSrc;
     if (sideHeatImg) sideHeatImg.src = overlaySrc;
+    if (sideMaskImg) sideMaskImg.src = maskSrc;
 
-    // Single views
     if (singleHeatImg) singleHeatImg.src = overlaySrc;
+    if (singleMaskImg) singleMaskImg.src = maskSrc;
+    if (binaryMaskCaption) {
+      binaryMaskCaption.textContent = `Binary Segmentation Mask (White = Tampered: ${areaPct}%, Black = Authentic)`;
+    }
     if (singleBboxImg) singleBboxImg.src = bboxSrc;
 
-    // Multi-stream images
-    if (streamSpatialImg) streamSpatialImg.src = data.visualizations.spatial_stream || origSrc;
-    if (streamFftImg) streamFftImg.src = data.visualizations.fft_stream || '';
-    if (streamNoiseImg) streamNoiseImg.src = data.visualizations.noise_stream || '';
+    // FTT v2 Branch & Head Outputs (Heatmap | Binary Mask | Layer-4 Copy-Move Affinity)
+    if (streamSpatialImg) streamSpatialImg.src = heatSrc || overlaySrc;
+    if (streamFftImg) streamFftImg.src = maskSrc;
+    if (streamNoiseImg) streamNoiseImg.src = cmSrc;
 
-    // Reset view mode to split and slider to 50%
+    // Bounding Boxes Chips
+    if (bboxRegionsBar) {
+      const boxes = data.localization?.bounding_boxes || [];
+      if (!boxes.length) {
+        bboxRegionsBar.innerHTML = `<span class="bbox-chip" style="border-color: rgba(16, 185, 129, 0.35); color: #6ee7b7;">No tampered regions above mask threshold (Authentic)</span>`;
+      } else {
+        bboxRegionsBar.innerHTML = boxes.map((b, idx) => {
+          const coords = b.box_orig || b.box_norm || [];
+          return `<span class="bbox-chip">Region #${idx + 1}: [${coords.join(', ')}] • ${b.area_pct}% area • peak ${b.peak_intensity}</span>`;
+        }).join('');
+      }
+    }
+
     setViewMode('split');
     setSliderPosition(50);
   }
+
+  function updateSplitLayer(layer) {
+    splitLayer = layer;
+    splitTargetButtons.forEach((b) => {
+      b.classList.toggle('active', b.dataset.splitLayer === layer);
+    });
+    if (!currentAnalysisData) return;
+    const vis = currentAnalysisData.visualizations || {};
+    const targetSrc = layer === 'mask'
+      ? (vis.binary_mask || vis.heatmap || vis.original || '')
+      : (vis.overlay || vis.heatmap || vis.original || '');
+    if (splitBottomImg) splitBottomImg.src = targetSrc;
+    if (splitRightBadge) {
+      splitRightBadge.textContent = layer === 'mask' ? 'Binary Segmentation Mask' : 'Predicted Forgery Heatmap';
+    }
+  }
+
+  splitTargetButtons.forEach((btn) => {
+    btn.addEventListener('click', () => updateSplitLayer(btn.dataset.splitLayer || 'overlay'));
+  });
 
   // --------------------------------------------------------------------------
   // Interactive Split Wipe Slider
@@ -823,34 +884,29 @@ document.addEventListener('DOMContentLoaded', () => {
     const splitBox = document.getElementById('split-wrapper');
     const sideBox = document.getElementById('side-wrapper');
     const overlayBox = document.getElementById('overlay-wrapper');
+    const maskBox = document.getElementById('mask-wrapper');
     const bboxBox = document.getElementById('bbox-wrapper');
+    const splitToolbar = document.getElementById('split-toolbar');
+    const splitTargetGrp = document.getElementById('split-target-group');
     const opacityWrap = document.getElementById('opacity-control');
 
-    if (splitBox) {
-      splitBox.style.display = 'none';
-      splitBox.classList.remove('active');
-    }
-    if (sideBox) {
-      sideBox.style.display = 'none';
-      sideBox.classList.remove('active');
-    }
-    if (overlayBox) {
-      overlayBox.style.display = 'none';
-      overlayBox.classList.remove('active');
-    }
-    if (bboxBox) {
-      bboxBox.style.display = 'none';
-      bboxBox.classList.remove('active');
-    }
-    if (opacityWrap) {
-      opacityWrap.style.display = 'none';
-    }
+    [splitBox, sideBox, overlayBox, maskBox, bboxBox].forEach((box) => {
+      if (box) {
+        box.style.display = 'none';
+        box.classList.remove('active');
+      }
+    });
+    if (splitToolbar) splitToolbar.style.display = 'none';
+    if (splitTargetGrp) splitTargetGrp.style.display = 'none';
+    if (opacityWrap) opacityWrap.style.display = 'none';
 
     if (mode === 'split') {
       if (splitBox) {
         splitBox.style.display = 'block';
         splitBox.classList.add('active');
       }
+      if (splitToolbar) splitToolbar.style.display = 'flex';
+      if (splitTargetGrp) splitTargetGrp.style.display = 'flex';
       if (opacityWrap) opacityWrap.style.display = 'flex';
       setSliderPosition(50);
     } else if (mode === 'side') {
@@ -863,7 +919,13 @@ document.addEventListener('DOMContentLoaded', () => {
         overlayBox.style.display = 'block';
         overlayBox.classList.add('active');
       }
+      if (splitToolbar) splitToolbar.style.display = 'flex';
       if (opacityWrap) opacityWrap.style.display = 'flex';
+    } else if (mode === 'mask') {
+      if (maskBox) {
+        maskBox.style.display = 'block';
+        maskBox.classList.add('active');
+      }
     } else if (mode === 'bbox') {
       if (bboxBox) {
         bboxBox.style.display = 'block';

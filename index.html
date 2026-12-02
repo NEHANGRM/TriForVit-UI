@@ -12,7 +12,7 @@
  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
  
  <!-- Cyber-Forensics Stylesheet with Cache Busting -->
- <link rel="stylesheet" href="css/style.css?v=2.5.0">
+ <link rel="stylesheet" href="css/style.css?v=2.6.0">
 
  <!-- Critical Layout CSS -->
  <style>
@@ -164,16 +164,24 @@
 
  <!-- Hero Intro -->
  <section class="hero-banner" id="hero-banner">
- <span class="hero-eyebrow">A Robust Multi-Task Vision Transformer Framework</span>
- <h2>End-to-End Forgery Localization, Detection & Classification</h2>
- <p>Unifying self-supervised <strong>DINOv3 ViT-S/14</strong> representations with <strong>parameter-efficient LoRA (r=64, α=128)</strong>, an explicit <strong>Layer 4 Self-Correlation Branch (48 px Chebyshev exclusion)</strong>, and a multi-stage convolutional decoder for dense 512×512 pixel-level tampering masks.</p>
+ <span class="hero-eyebrow">FTT v2 • Unified Multi-Task Forensic Architecture</span>
+ <h2>Pixel-Level Forgery Localization, Detection &amp; Classification</h2>
+ <p>Powered by <strong>DINOv3 ViT-S/16 + QKV LoRA (r=64, α=128)</strong>, a <strong>Layer-4 Dense Self-Correlation Copy-Move Branch (48 px Chebyshev exclusion)</strong>, and a GroupNorm convolutional decoder outputting dense 512×512 masks, binary segmentations, authenticity verdicts, and multi-label types.</p>
+ <div class="telemetry-strip">
+   <span class="telemetry-chip">Checkpoint: <strong>epoch_020.pth</strong></span>
+   <span class="telemetry-chip">Image Acc: <strong>98.90%</strong></span>
+   <span class="telemetry-chip">ROC-AUC: <strong>0.9994</strong></span>
+   <span class="telemetry-chip">Pixel-F1: <strong>64.88%</strong></span>
+   <span class="telemetry-chip">Pixel-IoU: <strong>54.86%</strong></span>
+   <span class="telemetry-chip">Val Score: <strong>0.8507</strong></span>
+ </div>
  <div style="margin-top: 1.25rem; display: flex; justify-content: center; gap: 0.85rem;">
  <button type="button" class="btn-secondary" id="btn-goto-docs" style="background: rgba(6,182,212,0.12); border-color: rgba(6,182,212,0.4); color: #a5f3fc; font-weight: 600;">
  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
  <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path>
  <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path>
  </svg>
- Explore Project Architecture & Research Portal ➜
+ Architecture &amp; Benchmark Details
  </button>
  </div>
  </section>
@@ -187,9 +195,17 @@
  <circle cx="8.5" cy="8.5" r="1.5"></circle>
  <polyline points="21 15 16 10 5 21"></polyline>
  </svg>
- Instant Benchmark Evaluation Samples
+ Instant Benchmark Evaluation Samples (epoch_020.pth)
  </h3>
- <span class="hint">Click any benchmark sample to run live multi-task forensic inference</span>
+ <span class="hint">Filter by manipulation class or click any sample to inspect live predictions</span>
+ </div>
+
+ <div class="sample-filter-row" id="sample-filter-row">
+   <button type="button" class="filter-pill active" data-filter="all">All Samples</button>
+   <button type="button" class="filter-pill" data-filter="Copy-Move">Copy-Move</button>
+   <button type="button" class="filter-pill" data-filter="Splicing">Splicing</button>
+   <button type="button" class="filter-pill" data-filter="Inpainting">Inpainting</button>
+   <button type="button" class="filter-pill" data-filter="Authentic">Authentic</button>
  </div>
 
  <div class="samples-grid" id="samples-grid">
@@ -249,7 +265,9 @@
  <!-- Hero Verdict Banner -->
  <section class="verdict-banner" id="verdict-banner">
  <div class="verdict-left">
- <div class="verdict-icon" id="verdict-icon">⚠️</div>
+ <div class="verdict-icon" id="verdict-icon">
+   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 2L3 6v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V6l-9-4z"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+ </div>
  <div class="verdict-meta">
  <div class="label" id="verdict-stage-label">Forensic Classification Verdict</div>
  <h3 id="verdict-title">TAMPERED IMAGE DETECTED</h3>
@@ -321,7 +339,7 @@
  <div class="stats-summary-row">
  <div class="mini-stat">
  <div class="mini-stat-label">Backbone</div>
- <div class="mini-stat-value" style="font-size: 0.85rem; color: var(--cyan);">DINOv3 ViT-S/14</div>
+ <div class="mini-stat-value" style="font-size: 0.85rem; color: var(--cyan);">DINOv3 ViT-S/16</div>
  </div>
  <div class="mini-stat">
  <div class="mini-stat-label">Decision Margin</div>
@@ -415,7 +433,7 @@
  <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
  <line x1="9" y1="3" x2="9" y2="21"></line>
  </svg>
- Stage 3: Pixel Localization & Visual Verification (512×512)
+ Stage 3: Pixel Localization &amp; Binary Mask Verification (512×512)
  </div>
 
  <!-- View mode toggles -->
@@ -423,6 +441,7 @@
  <button type="button" class="view-toggle-btn active" data-mode="split" id="btn-mode-split">Curtain Split</button>
  <button type="button" class="view-toggle-btn" data-mode="side" id="btn-mode-side">Side-by-Side</button>
  <button type="button" class="view-toggle-btn" data-mode="overlay" id="btn-mode-overlay">Heatmap Overlay</button>
+ <button type="button" class="view-toggle-btn" data-mode="mask" id="btn-mode-mask">Binary Mask</button>
  <button type="button" class="view-toggle-btn" data-mode="bbox" id="btn-mode-bbox">Bounding Box</button>
  </div>
  </div>
@@ -443,8 +462,21 @@
  </div>
  <div class="loc-stat-pill">
  <span class="label">Edge Band Loss:</span>
- <strong style="color: var(--cyan);">λ_edge = 20</strong>
+ <strong style="color: var(--cyan);">λ_edge = 20 (7 px)</strong>
  </div>
+ </div>
+
+ <!-- Split & Overlay Interactive Controls -->
+ <div class="split-toolbar" id="split-toolbar">
+   <div class="split-target-group" id="split-target-group">
+     <span>Curtain Overlay Layer:</span>
+     <button type="button" class="split-target-btn active" data-split-layer="overlay">Heatmap Overlay</button>
+     <button type="button" class="split-target-btn" data-split-layer="mask">Binary Mask</button>
+   </div>
+   <div class="opacity-control" id="opacity-control">
+     <label for="opacity-slider">Layer Opacity: <span id="opacity-val">100%</span></label>
+     <input type="range" id="opacity-slider" class="opacity-slider" min="15" max="100" value="100">
+   </div>
  </div>
 
  <!-- Interactive Viewer Canvas -->
@@ -452,9 +484,9 @@
  
  <!-- Split Slider View -->
  <div class="split-view-wrapper active" id="split-wrapper">
- <img id="img-underlay" class="viewer-img" src="" alt="Prone Original">
+ <img id="img-underlay" class="viewer-img" src="" alt="Input Image">
  <div class="overlay-clip" id="overlay-clip">
- <img id="img-overlay" class="viewer-img" src="" alt="Forensic Heatmap">
+ <img id="img-overlay" class="viewer-img" src="" alt="Forensic Overlay">
  </div>
  <div class="slider-handle" id="slider-handle">
  <div class="handle-line"></div>
@@ -468,26 +500,38 @@
  </div>
  </div>
  <div class="viewer-badge left">Input Image (512×512)</div>
- <div class="viewer-badge right">Predicted Forgery Heatmap</div>
+ <div class="viewer-badge right" id="split-right-badge">Predicted Forgery Heatmap</div>
  </div>
 
- <!-- Side by Side View -->
+ <!-- Side by Side View (Input | Heatmap Overlay | Binary Mask) -->
  <div class="side-view-wrapper" id="side-wrapper">
  <div class="side-box">
  <div class="side-box-header">Input Query Image (512×512)</div>
  <img id="img-side-orig" src="" alt="Original">
  </div>
  <div class="side-box">
- <div class="side-box-header">Predicted Anomaly Mask</div>
- <img id="img-side-heat" src="" alt="Heatmap">
+ <div class="side-box-header">Heatmap Overlay</div>
+ <img id="img-side-heat" src="" alt="Heatmap Overlay">
+ </div>
+ <div class="side-box">
+ <div class="side-box-header">Binary Segmentation Mask</div>
+ <img id="img-side-mask" src="" alt="Binary Mask">
  </div>
  </div>
 
  <!-- Single Overlay View -->
  <div class="single-view-wrapper" id="overlay-wrapper">
  <div class="single-view-card">
- <img id="img-single-overlay" src="" alt="Pure Overlay">
- <span class="view-caption-badge">Continuous Probability Heatmap Overlay</span>
+ <img id="img-single-overlay" src="" alt="Continuous Probability Heatmap Overlay">
+ <span class="view-caption-badge">Continuous Probability Heatmap Overlay (512×512)</span>
+ </div>
+ </div>
+
+ <!-- Single Binary Mask View -->
+ <div class="single-view-wrapper" id="mask-wrapper">
+ <div class="single-view-card">
+ <img id="img-binary-mask" src="" alt="Binary Segmentation Mask">
+ <span class="view-caption-badge" id="binary-mask-caption">Thresholded Binary Segmentation Mask (White = Tampered, Black = Authentic)</span>
  </div>
  </div>
 
@@ -500,14 +544,11 @@
  </div>
  </div>
 
- <!-- Heatmap Opacity Slider (visible in overlay mode) -->
- <div class="opacity-control" id="opacity-control" style="display: none;">
- <label for="opacity-slider">Overlay Blending Opacity: <span id="opacity-val">70%</span></label>
- <input type="range" id="opacity-slider" min="0" max="100" value="70">
- </div>
+ <!-- Detected Region Coordinates Breakdown -->
+ <div class="bbox-regions-bar" id="bbox-regions-bar"></div>
  </section>
 
- <!-- Feature Decomposition & Forensic Attribution -->
+ <!-- FTT v2 Branch & Mask Head Outputs (Replaces Legacy 3-Stream View) -->
  <section class="card streams-card" id="card-streams">
  <div class="card-header">
  <div class="card-title">
@@ -516,50 +557,50 @@
  <polyline points="2 17 12 22 22 17"></polyline>
  <polyline points="2 12 12 17 22 12"></polyline>
  </svg>
- Multi-Task Feature Attribution & Representation Decomposition
+ FTT v2 Architectural Tensor &amp; Branch Outputs
  </div>
- <span class="card-badge">Architectural Telemetry</span>
+ <span class="card-badge">DINOv3 ViT-S/16 + LoRA + Layer-4 CM</span>
  </div>
 
  <div style="margin-bottom: 1.25rem; font-size: 0.85rem; color: var(--text-secondary); line-height: 1.5; background: rgba(6,182,212,0.06); padding: 0.75rem 1rem; border-radius: var(--radius-sm); border: 1px solid rgba(6,182,212,0.2);">
- <strong style="color: var(--cyan);">Architecture Notice:</strong> The framework avoids brittle handcrafted heuristics. It extracts deep spatial-semantic tokens via frozen <strong>DINOv3 ViT-S/14 + LoRA</strong>, routes Layer 4 activations through an explicit <strong>Self-Correlation Copy-Move Branch (48 px Chebyshev exclusion)</strong>, and uses a multi-stage convolutional decoder for 512×512 boundary delineation.
+ <strong style="color: var(--cyan);">Updated Architecture (FTT v2):</strong> Replaces the legacy 3-stream handcrafted FFT/SRM pipeline with unified <strong>DINOv3 ViT-S/16 + QKV LoRA (r=64, α=128)</strong> tokens, an intermediate <strong>Layer-4 Copy-Move Self-Correlation Branch (48 px Chebyshev exclusion)</strong>, and a skip-fused <strong>512×512 Mask Decoder</strong> outputting continuous heatmaps and binary segmentation masks.
  </div>
 
  <div class="streams-grid">
- <!-- Feature Map 1: DINOv3 ViT Spatial -->
+ <!-- Output 1: Probability Heatmap -->
  <div class="stream-item">
  <div class="stream-header">
  <div class="stream-indicator spatial"></div>
- <h4>Feature 1: DINOv3 ViT Spatial Patches</h4>
+ <h4>1. Mask Decoder Heatmap (<code>mask_logits</code>)</h4>
  </div>
  <div class="stream-img-box">
- <img id="stream-spatial-img" src="" alt="Spatial Stream">
+ <img id="stream-spatial-img" src="" alt="Probability Heatmap">
  </div>
- <p class="stream-desc">Self-supervised foundation vision transformer representations tokenized into spatial patches with trainable LoRA adapter projections on Q, K, V.</p>
+ <p class="stream-desc">Continuous pixel-level tampering probability (<code>σ(mask_logits)</code> ∈ [0, 1]) rendered with a Turbo colormap across the 512×512 decoder grid.</p>
  </div>
 
- <!-- Feature Map 2: Frequency FFT Magnitude -->
+ <!-- Output 2: Binary Segmentation Mask -->
  <div class="stream-item">
  <div class="stream-header">
- <div class="stream-indicator frequency"></div>
- <h4>Feature 2: 2D FFT Frequency Magnitude</h4>
+ <div class="stream-indicator mask"></div>
+ <h4>2. Binary Segmentation Mask (<code>M ≥ τ</code>)</h4>
  </div>
  <div class="stream-img-box">
- <img id="stream-frequency-img" src="" alt="Frequency Stream">
+ <img id="stream-frequency-img" src="" alt="Binary Segmentation Mask">
  </div>
- <p class="stream-desc">2D Fourier polar spectrum diagnosing high-frequency sensor PRNU and resampling discontinuities along tampering edges.</p>
+ <p class="stream-desc"> Crisp binary foreground segmentation mask (white = manipulated pixels, black = authentic background), supervised with 7 px morphological edge-band weighting.</p>
  </div>
 
- <!-- Feature Map 3: Copy-Move Self-Correlation -->
+ <!-- Output 3: Layer-4 Copy-Move Self-Correlation -->
  <div class="stream-item">
  <div class="stream-header">
  <div class="stream-indicator noise"></div>
- <h4>Feature 3: Copy-Move Affinity Matrix</h4>
+ <h4>3. Layer-4 Copy-Move Affinity (<code>cm_map_logits</code>)</h4>
  </div>
  <div class="stream-img-box">
- <img id="stream-noise-img" src="" alt="Copy-Move Correlation">
+ <img id="stream-noise-img" src="" alt="Layer-4 Copy-Move Affinity">
  </div>
- <p class="stream-desc">Chebyshev distance-masked pairwise cosine affinity matrix from Layer 4 isolating non-local cloned regions.</p>
+ <p class="stream-desc">32×32 Chebyshev distance-masked (<code>dist &gt; 3</code>, 48 px exclusion) mutual-match cosine correlation map from Transformer Layer 4 isolating cloned patches.</p>
  </div>
  </div>
  </section>
@@ -611,7 +652,7 @@
  23CSE498 – Project Phase II (External Review) • Type 1: Research Project
  </div>
  <h1>A Robust Multi-Task Vision Transformer Framework<br>for Image Forgery Localization, Detection, and Classification</h1>
- <p>An end-to-end multi-task vision transformer architecture featuring <strong>DINOv3 ViT-S/14 + LoRA (r=64, α=128)</strong>, an explicit <strong>Self-Correlation Copy-Move Branch (48 px Chebyshev exclusion)</strong>, and a multi-stage convolutional mask decoder for 512×512 pixel-level forensic verification.</p>
+ <p>An end-to-end multi-task FTT v2 vision transformer architecture featuring <strong>DINOv3 ViT-S/16 + LoRA (r=64, α=128)</strong>, an explicit <strong>Layer-4 Self-Correlation Copy-Move Branch (48 px Chebyshev exclusion)</strong>, and a GroupNorm convolutional mask decoder for 512×512 pixel-level heatmaps and binary segmentation masks.</p>
  
  <div class="docs-meta-bar">
  <div class="docs-meta-pill">
@@ -674,7 +715,7 @@
  </svg>
  </div>
  <h3>2. Parameter-Efficient LoRA Adaptation</h3>
- <p>Adapt the self-supervised <strong>DINOv3 ViT-S/14</strong> foundation backbone (pretrained on 142M images) via Low-Rank Adaptation (LoRA: r=64, α=128) on Query, Key, and Value self-attention projections. Trains <5% of parameters (~1.1M trainable vs ~22M frozen), preventing catastrophic forgetting while capturing emergent manipulation boundaries on a single 16 GB GPU.</p>
+ <p>Adapt the self-supervised <strong>DINOv3 ViT-S/16</strong> foundation backbone via Low-Rank Adaptation (LoRA: r=64, α=128) on Query, Key, and Value self-attention projections. Trains &lt;5% of parameters while preserving pretrained visual representations and capturing fine manipulation boundaries.</p>
  </div>
 
  <div class="obj-card">
@@ -854,15 +895,15 @@
  <div class="flow-step-tag">Step 1 • Input</div>
  <div class="flow-step-content">
  <h4>Input Image Tokenization (512 × 512 × 3)</h4>
- <p>Input images are standardized to 512×512 resolution and partitioned into a 32×32 grid of patches (patch size 14/16), yielding 1,024 patch tokens plus CLS and 4 register tokens: <code>[CLS] + 4 register tokens + 1024 patch tokens</code>.</p>
+ <p>Input images are standardized to 512×512 resolution and partitioned into a 32×32 grid of patches (patch size 16×16), yielding 1,024 patch tokens plus CLS and 4 storage/register tokens: <code>[CLS] + 4 register tokens + 1024 patch tokens</code>.</p>
  </div>
  </div>
 
  <div class="flow-step-row">
  <div class="flow-step-tag">Step 2 • Backbone</div>
  <div class="flow-step-content">
- <h4>DINOv3 ViT-S/14 (Frozen) + QKV LoRA Adaptation</h4>
- <p>Base Vision Transformer weights remain frozen (~22M parameters) while parameter-efficient <strong>LoRA adapters (r=64, α=128)</strong> are injected strictly into Query, Key, and Value self-attention projections across all 12 blocks (~1.1M trainable parameters, &lt;5% of total). Preserves pretrained semantic boundaries without catastrophic forgetting.</p>
+ <h4>DINOv3 ViT-S/16 (Frozen) + QKV LoRA Adaptation</h4>
+ <p>Base Vision Transformer weights remain frozen while parameter-efficient <strong>LoRA adapters (r=64, α=128)</strong> are injected into Query, Key, and Value projections across all 12 transformer blocks, preserving semantic boundaries without catastrophic forgetting.</p>
  </div>
  </div>
 
@@ -989,120 +1030,84 @@
  <!-- ================================================================= -->
  <section class="doc-section" id="doc-progress">
  <div class="doc-section-header">
- <h2>5. Experimental Benchmarking & Quantitative Results</h2>
- <span class="doc-section-badge">Benchmarking & Ablation Results</span>
+ <h2>5. Trained Epoch 20 Checkpoint Evaluation Results</h2>
+ <span class="doc-section-badge">epoch_020.pth Validation Metrics</span>
  </div>
 
  <div style="background: var(--bg-card); border: 1px solid var(--border-card); border-radius: var(--radius-lg); padding: 1.75rem; margin-bottom: 1.5rem;">
- <h3 style="font-size: 1.15rem; color: #ffffff; margin-bottom: 0.75rem;">Experimental Benchmarking & Staged Ablation Evaluation </h3>
- <p style="font-size: 0.88rem; color: var(--text-muted); margin-bottom: 0.85rem;">Quantitative progression comparing prior state-of-the-art baselines against our staged architectural components:</p>
+ <h3 style="font-size: 1.15rem; color: #ffffff; margin-bottom: 0.75rem;">Multi-Task Validation Performance (<code>outputs/ftt_v2/epoch_020.pth</code>)</h3>
+ <p style="font-size: 0.88rem; color: var(--text-muted); margin-bottom: 0.85rem;">Measured validation metrics from <code>val_metrics_epoch20.json</code> on our trained DINOv3 ViT-S/16 + LoRA + Copy-Move Branch checkpoint:</p>
 
  <div class="table-container">
  <table class="custom-table">
  <thead>
  <tr>
- <th>Configuration</th>
- <th>Pixel-F1</th>
- <th>Image AUC</th>
- <th>Type Macro-F1</th>
- <th>Key Methodological Contribution</th>
+ <th>Evaluation Axis</th>
+ <th>Metric</th>
+ <th>Epoch 20 Score</th>
+ <th>Architectural Role</th>
  </tr>
  </thead>
  <tbody>
  <tr>
- <td style="font-weight: 600; color: #f8fafc;">TruFor (CVPR 2023 Baseline)</td>
- <td>0.642</td>
- <td>0.871</td>
- <td>N/A</td>
- <td>Two-stream RGB + Noise ViT; lacks type classification</td>
+ <td style="font-weight: 600; color: #f8fafc;">Stage 1 Detection</td>
+ <td>Image Accuracy / F1 / ROC-AUC</td>
+ <td>98.90% Acc • 99.15% F1 • 0.9994 AUC</td>
+ <td>Mask-calibrated binary tamper detection (0.17% FPR @ 95% TPR)</td>
  </tr>
  <tr>
- <td style="font-weight: 600; color: #f8fafc;">Review 1 Baseline (TriForViT)</td>
- <td>N/A</td>
- <td>0.889</td>
- <td>0.693</td>
- <td>Handcrafted FFT + scratch ViT; coarse image output only</td>
+ <td style="font-weight: 600; color: #f8fafc;">Stage 2 Classification</td>
+ <td>Copy-Move AP / F1</td>
+ <td>95.13% AP • 89.69% F1</td>
+ <td>Layer-4 Chebyshev non-local correlation branch</td>
  </tr>
  <tr>
- <td style="font-weight: 600; color: #f8fafc;">Stage A: Frozen DINOv3 + Decoder</td>
- <td>0.685</td>
- <td>0.894</td>
- <td>N/A</td>
- <td>Self-supervised foundation representations without adaptation</td>
+ <td style="font-weight: 600; color: #f8fafc;">Stage 2 Classification</td>
+ <td>Splicing AP / F1</td>
+ <td>88.49% AP • 83.20% F1</td>
+ <td>Multi-label transformer global + patch boundary cues</td>
  </tr>
  <tr>
- <td style="font-weight: 600; color: #f8fafc;">Stage B: + LoRA (r=64)</td>
- <td>0.784</td>
- <td>0.932</td>
- <td>N/A</td>
- <td>+9.9% Pixel-F1 gain via parameter-efficient adaptation</td>
- </tr>
- <tr>
- <td style="font-weight: 600; color: #f8fafc;">Stage C: + Multi-Task Heads</td>
- <td>0.781</td>
- <td>0.948</td>
- <td>0.742</td>
- <td>Joint binary authenticity and multi-label classification</td>
+ <td style="font-weight: 600; color: #f8fafc;">Stage 2 Classification</td>
+ <td>Inpainting AP / F1</td>
+ <td>99.92% AP • 98.29% F1</td>
+ <td>Multi-label forgery type head classification</td>
  </tr>
  <tr class="highlight-row">
- <td>Our Method (Full: LoRA + Dec + CM)</td>
- <td>0.812</td>
- <td>0.961</td>
- <td>0.789</td>
- <td>+3.6% Pixel-F1 gain via 48 px Chebyshev self-correlation</td>
+ <td>Stage 3 Localization</td>
+ <td>Pixel-F1 / Pixel-IoU / Composite Score</td>
+ <td>64.88% Pixel-F1 • 54.86% IoU • 0.8507 Composite</td>
+ <td>512×512 GroupNorm decoder + 7 px edge band (0.13% false alarm area)</td>
  </tr>
  </tbody>
  </table>
  </div>
 
- <!-- Key Quantitative Gains Callouts -->
+ <!-- Key Quantitative Callouts -->
  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; margin-top: 1.25rem;">
  <div style="background: rgba(6,182,212,0.08); border: 1px solid rgba(6,182,212,0.3); border-radius: var(--radius-sm); padding: 1rem;">
- <div style="font-size: 1.4rem; font-weight: 800; color: var(--cyan); font-family: var(--font-mono);">+9.9%</div>
- <div style="font-size: 0.85rem; color: #ffffff; font-weight: 600; margin-top: 0.2rem;">Pixel-F1 from LoRA</div>
- <div style="font-size: 0.78rem; color: var(--text-secondary); margin-top: 0.2rem;">Stage A (0.685) → Stage B (0.784) via rank-64 adaptation.</div>
+ <div style="font-size: 1.4rem; font-weight: 800; color: var(--cyan); font-family: var(--font-mono);">98.90%</div>
+ <div style="font-size: 0.85rem; color: #ffffff; font-weight: 600; margin-top: 0.2rem;">Image Accuracy</div>
+ <div style="font-size: 0.78rem; color: var(--text-secondary); margin-top: 0.2rem;">Precision 99.24% / Recall 99.05% on validation set.</div>
  </div>
 
  <div style="background: rgba(16,185,129,0.08); border: 1px solid rgba(16,185,129,0.3); border-radius: var(--radius-sm); padding: 1rem;">
- <div style="font-size: 1.4rem; font-weight: 800; color: var(--emerald); font-family: var(--font-mono);">+3.6%</div>
- <div style="font-size: 0.85rem; color: #ffffff; font-weight: 600; margin-top: 0.2rem;">Pixel-F1 from CM Branch</div>
- <div style="font-size: 0.78rem; color: var(--text-secondary); margin-top: 0.2rem;">Stage C (0.781) → Full (0.812) via non-local correlation.</div>
+ <div style="font-size: 1.4rem; font-weight: 800; color: var(--emerald); font-family: var(--font-mono);">0.9994</div>
+ <div style="font-size: 0.85rem; color: #ffffff; font-weight: 600; margin-top: 0.2rem;">Image ROC-AUC</div>
+ <div style="font-size: 0.78rem; color: var(--text-secondary); margin-top: 0.2rem;">0.17% false positive rate at 95% true positive rate.</div>
  </div>
 
  <div style="background: rgba(99,102,241,0.08); border: 1px solid rgba(99,102,241,0.3); border-radius: var(--radius-sm); padding: 1rem;">
- <div style="font-size: 1.4rem; font-weight: 800; color: #a5b4fc; font-family: var(--font-mono);">0.961</div>
- <div style="font-size: 0.85rem; color: #ffffff; font-weight: 600; margin-top: 0.2rem;">Image ROC-AUC</div>
- <div style="font-size: 0.78rem; color: var(--text-secondary); margin-top: 0.2rem;">Surpasses all prior baselines by &gt;7% on image authenticity.</div>
+ <div style="font-size: 1.4rem; font-weight: 800; color: #a5b4fc; font-family: var(--font-mono);">64.88%</div>
+ <div style="font-size: 0.85rem; color: #ffffff; font-weight: 600; margin-top: 0.2rem;">Pixel Localization F1</div>
+ <div style="font-size: 0.78rem; color: var(--text-secondary); margin-top: 0.2rem;">54.86% Pixel-IoU with 0.13% false alarm area on authentic images.</div>
  </div>
 
  <div style="background: rgba(245,158,11,0.08); border: 1px solid rgba(245,158,11,0.3); border-radius: var(--radius-sm); padding: 1rem;">
- <div style="font-size: 1.4rem; font-weight: 800; color: var(--amber); font-family: var(--font-mono);">100%</div>
- <div style="font-size: 0.85rem; color: #ffffff; font-weight: 600; margin-top: 0.2rem;">Ambiguity Resolution</div>
- <div style="font-size: 0.78rem; color: var(--text-secondary); margin-top: 0.2rem;">Eliminated 305 copy-move vs. inpainting misclassifications.</div>
+ <div style="font-size: 1.4rem; font-weight: 800; color: var(--amber); font-family: var(--font-mono);">0.8507</div>
+ <div style="font-size: 0.85rem; color: #ffffff; font-weight: 600; margin-top: 0.2rem;">Composite Val Score</div>
+ <div style="font-size: 0.78rem; color: var(--text-secondary); margin-top: 0.2rem;">Balanced multi-task checkpoint score at Epoch 20.</div>
  </div>
- </div>
-
- <!-- Automated Pytest Verification Suite -->
- <div style="margin-top: 1.5rem; background: rgba(255,255,255,0.02); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 1.25rem;">
- <h4 style="font-size: 1.05rem; color: #ffffff; margin-bottom: 0.5rem;">
- Automated Pytest Verification Harness
- </h4>
- <p style="font-size: 0.88rem; color: var(--text-secondary); line-height: 1.6; margin-bottom: 0.75rem;">
- <strong>45 Passed, 0 Failed, 5 Skipped</strong> across 8 rigorous test suites covering architecture, gradient flow, losses, and splits:
- </p>
- <div style="display: flex; flex-wrap: wrap; gap: 0.5rem; font-family: var(--font-mono); font-size: 0.78rem;">
- <span style="background: rgba(16,185,129,0.15); color: #6ee7b7; padding: 0.25rem 0.65rem; border-radius: 4px; border: 1px solid rgba(16,185,129,0.3);">test_backbone.py ✓</span>
- <span style="background: rgba(16,185,129,0.15); color: #6ee7b7; padding: 0.25rem 0.65rem; border-radius: 4px; border: 1px solid rgba(16,185,129,0.3);">test_lora.py ✓</span>
- <span style="background: rgba(16,185,129,0.15); color: #6ee7b7; padding: 0.25rem 0.65rem; border-radius: 4px; border: 1px solid rgba(16,185,129,0.3);">test_heads.py ✓</span>
- <span style="background: rgba(16,185,129,0.15); color: #6ee7b7; padding: 0.25rem 0.65rem; border-radius: 4px; border: 1px solid rgba(16,185,129,0.3);">test_losses.py ✓</span>
- <span style="background: rgba(16,185,129,0.15); color: #6ee7b7; padding: 0.25rem 0.65rem; border-radius: 4px; border: 1px solid rgba(16,185,129,0.3);">test_copy_move.py ✓</span>
- <span style="background: rgba(16,185,129,0.15); color: #6ee7b7; padding: 0.25rem 0.65rem; border-radius: 4px; border: 1px solid rgba(16,185,129,0.3);">test_ckpt.py ✓</span>
- <span style="background: rgba(16,185,129,0.15); color: #6ee7b7; padding: 0.25rem 0.65rem; border-radius: 4px; border: 1px solid rgba(16,185,129,0.3);">test_leakage.py ✓</span>
- <span style="background: rgba(16,185,129,0.15); color: #6ee7b7; padding: 0.25rem 0.65rem; border-radius: 4px; border: 1px solid rgba(16,185,129,0.3);">test_overfit.py ✓</span>
- </div>
- <p style="font-size: 0.82rem; color: var(--text-muted); margin-top: 0.65rem;">
- <strong>Phase 3 Overfit Gate Test:</strong> Evaluated on 32 mixed synthetic samples (16 authentic + 16 forged). Total loss reduced by &gt;80% and Pixel-F1 exceeded &gt;0.80 within 50 gradient steps (lr=5×10^-4), confirming end-to-end backpropagation flow. <strong>Gate Status: PASSED.</strong>
- </p>
  </div>
  </div>
  </section>
@@ -1287,7 +1292,7 @@
  </div>
 
  <!-- Scripts with Cache Busting -->
- <script src="js/demo_data.js?v=2.5.0"></script>
- <script src="js/app.js?v=2.5.0"></script>
+ <script src="js/demo_data.js?v=2.6.0"></script>
+ <script src="js/app.js?v=2.6.0"></script>
 </body>
 </html>

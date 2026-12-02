@@ -7,26 +7,27 @@
 Interactive cyber-forensic web evaluation portal developed by **Team 39 (Amrita Vishwa Vidyapeetham)** for the research project:
 **A Robust Multi-Task Vision Transformer Framework for Image Forgery Localization, Detection, and Classification**.
 
-It pairs self-supervised Vision Transformer (DINOv3 ViT-S/14 + LoRA) representations with a specialized **Copy-Move Self-Correlation Branch** (48 px Chebyshev exclusion) and a multi-stage convolutional mask decoder to achieve high-resolution, end-to-end image tampering detection, pixel localization, and multi-label forgery categorization.
+It pairs self-supervised Vision Transformer (DINOv3 ViT-S/16 + LoRA, r=64, α=128) representations with a specialized **Layer-4 Copy-Move Self-Correlation Branch** (48 px Chebyshev exclusion) and a GroupNorm convolutional mask decoder to achieve high-resolution, end-to-end image tampering detection, 512×512 pixel localization & binary segmentation masks, and multi-label forgery categorization.
 
 ---
 
-## 🌟 Key Capabilities
+## Key Capabilities
 
-- **Dual-View Integrated Portal**: Seamlessly switch between the **Interactive Forensic Lab (Live Demo)** and the **Project Showcase & Documentation Portal** (Objectives, Problem Statement, Methodology, Team Details, Progress, Specs, Repos, Demonstration).
-- **Interactive Split Wipe Viewer**: Real-time sliding curtain wipe comparing the pristine original image with the pixel-level anomaly heatmap overlay.
-- **Multiple Visualization Modes**:
-  - *Curtain Split*: Dual-layered draggable split line with real-time percentage tracking.
-  - *Side-by-Side*: Direct side-by-side comparative inspection.
-  - *Heatmap Overlay*: Pure anomaly localization heatmap with variable alpha opacity blending.
-  - *Bounding Box*: Automated contour boundary detection highlighting suspicious regions.
+- **Dual-View Integrated Portal**: Seamlessly switch between the **Interactive Forensic Lab (Live Demo)** and the **Architecture & Evaluation Portal**.
+- **Interactive Split Wipe Viewer**: Real-time sliding curtain wipe comparing the original image with either the probability heatmap overlay or the binary segmentation mask.
+- **5 Visualization Modes**:
+  - *Curtain Split*: Dual-layered draggable split line with overlay layer selector and opacity control.
+  - *Side-by-Side*: Simultaneous 3-up view (Original Input | Heatmap Overlay | Binary Mask).
+  - *Heatmap Overlay*: Continuous anomaly localization heatmap with variable alpha opacity blending.
+  - *Binary Mask*: Crisp 512×512 foreground/background segmentation mask highlighting manipulated pixels.
+  - *Bounding Box*: Automated contour boundary detection highlighting suspicious regions and coordinates.
 - **Hierarchical Diagnostic Stages**:
   - **Stage 1 (DetectionHead)**: Binary classification (Authentic vs. Tampered) with confidence score and decision margin telemetry.
   - **Stage 2 (TypeHead)**: Multi-label classification breakdown (*Copy-Move*, *Splicing*, *Inpainting*).
-- **Multi-Stream Forensic Telemetry**:
-  - *Spatial Patches*: DINOv3 ViT-S/16 self-supervised patch tokens with LoRA.
-  - *2D FFT Frequency Magnitude*: 2D Fourier polar spectrum diagnosing compression artifacts.
-  - *Copy-Move Self-Correlation Map*: Chebyshev distance-masked ( > 1$) mutual affinity matrix isolating cloned regions.
+- **FTT v2 Architectural Tensor & Branch Outputs**:
+  - *Mask Decoder Heatmap (`mask_logits`)*: Continuous 512×512 tampering probability map.
+  - *Binary Segmentation Mask (`M ≥ τ`)*: Thresholded foreground tampering mask supervised with 7 px morphological edge-band weighting (`λ_edge = 20`).
+  - *Layer-4 Copy-Move Affinity (`cm_map_logits`)*: 32×32 Chebyshev distance-masked (`dist > 3`, 48 px exclusion) mutual affinity matrix isolating cloned regions.
 - **Diagnostic Export**:
   - One-click diagnostic executive summary copy to clipboard.
   - Forensic JSON telemetry export.
