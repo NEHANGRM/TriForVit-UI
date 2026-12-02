@@ -12,7 +12,7 @@
  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
  
  <!-- Cyber-Forensics Stylesheet with Cache Busting -->
- <link rel="stylesheet" href="css/style.css?v=2.3.1">
+ <link rel="stylesheet" href="css/style.css?v=2.5.0">
 
  <!-- Critical Layout CSS -->
  <style>
@@ -231,6 +231,15 @@
  <div class="loading-step-text" id="loading-step-text">Processing image through Multi-Task Forensic Model...</div>
  <div class="loading-subtext">Computing Mask Decoder (512×512), Detection Head & Copy-Move Correlation</div>
  </div>
+ </div>
+
+ <!-- Live Model Engine Status Bar -->
+ <div class="engine-status-bar" id="engine-status-bar">
+   <div class="engine-status-left">
+     <span class="engine-dot demo" id="engine-dot"></span>
+     <span class="engine-status-text" id="engine-status-text">Checking live PyTorch model connection...</span>
+   </div>
+   <button type="button" class="btn-engine-config" id="btn-backend-settings">Configure API</button>
  </div>
  </section>
 
@@ -1257,8 +1266,28 @@
  <!-- Toast Container -->
  <div class="toast" id="toast">Diagnostic summary copied to clipboard!</div>
 
+ <!-- Backend Configuration Modal -->
+ <div class="backend-modal-overlay" id="backend-modal" style="display: none;">
+   <div class="backend-modal-card">
+     <div class="backend-modal-header">
+       <h3>Live Model Backend Connection</h3>
+       <button type="button" class="backend-modal-close" id="btn-close-modal" aria-label="Close">&times;</button>
+     </div>
+     <p class="backend-modal-desc">
+       Connect to the running PyTorch FastAPI server (<code>app.py</code> with <code>epoch_020.pth</code>) for live inference on uploaded images. Leave blank for same-origin or auto-detected <code>localhost:8000</code>.
+     </p>
+     <label for="input-api-url" class="backend-modal-label">Backend API Base URL</label>
+     <input type="url" id="input-api-url" class="backend-modal-input" placeholder="http://127.0.0.1:8000 or https://your-tunnel-url">
+     <div class="backend-modal-status" id="modal-test-status"></div>
+     <div class="backend-modal-actions">
+       <button type="button" class="btn-action secondary" id="btn-test-backend">Test Connection</button>
+       <button type="button" class="btn-action primary" id="btn-save-backend">Save &amp; Connect</button>
+     </div>
+   </div>
+ </div>
+
  <!-- Scripts with Cache Busting -->
- <script src="js/demo_data.js?v=2.3.1"></script>
- <script src="js/app.js?v=2.3.1"></script>
+ <script src="js/demo_data.js?v=2.5.0"></script>
+ <script src="js/app.js?v=2.5.0"></script>
 </body>
 </html>

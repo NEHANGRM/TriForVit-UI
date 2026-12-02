@@ -89,6 +89,16 @@ document.addEventListener('DOMContentLoaded', () => {
   const backendLabel = document.getElementById('backend-label');
   const modelStatusBadge = document.getElementById('model-status-badge');
   const modelStatusText = document.getElementById('model-status-text');
+  const engineStatusBar = document.getElementById('engine-status-bar');
+  const engineDot = document.getElementById('engine-dot');
+  const engineStatusText = document.getElementById('engine-status-text');
+
+  // Support ?api=https://... URL parameter for direct live-backend linking
+  const urlParams = new URLSearchParams(window.location.search);
+  const queryApiUrl = urlParams.get('api');
+  if (queryApiUrl) {
+    localStorage.setItem('forensic_api_url', queryApiUrl.trim().replace(/\/+$/, ''));
+  }
 
   // State
   let currentAnalysisData = null;
@@ -100,7 +110,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // --------------------------------------------------------------------------
   // Backend Discovery & Connectivity
   // --------------------------------------------------------------------------
-  async function probeBackend(url, timeoutMs = 2500) {
+  async function probeBackend(url, timeoutMs = 1500) {
     const controller = new AbortController();
     const id = setTimeout(() => controller.abort(), timeoutMs);
     try {
@@ -119,14 +129,28 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   async function initBackendConnection() {
-    // Default immediately to Cloud / Local Demo mode so UI is 100% responsive with 0ms delay
+    // Default immediately to Demo mode so UI is 100% responsive with 0ms delay
     setCloudDemoMode();
 
-    // Only probe if an explicit custom API URL was configured by user
+    const isLocalHost = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+    const candidates = [];
     if (activeApiBase) {
-      const health = await probeBackend(activeApiBase, 600);
+      candidates.push(activeApiBase);
+    }
+    if (isLocalHost) {
+      candidates.push('', 'http://127.0.0.1:8000', 'http://localhost:8000');
+    }
+
+    const seen = new Set();
+    for (const candidate of candidates) {
+      const normalized = candidate.replace(/\/+$/, '');
+      if (seen.has(normalized)) continue;
+      seen.add(normalized);
+
+      const health = await probeBackend(normalized, activeApiBase === normalized ? 1200 : 450);
       if (health && health.status === 'online') {
-        setBackendOnline(activeApiBase, health);
+        setBackendOnline(normalized, health);
+        return;
       }
     }
   }
@@ -134,10 +158,21 @@ document.addEventListener('DOMContentLoaded', () => {
   function setBackendOnline(url, health) {
     activeApiBase = url.replace(/\/+$/, '');
     backendOnline = true;
-    if (backendLabel) backendLabel.textContent = `Backend: ${health.device || 'Online'}`;
+    const ckptLabel = health.checkpoint || 'epoch_020.pth';
+    const devLabel = health.device || 'online';
+    if (backendLabel) backendLabel.textContent = `Backend: ${devLabel}`;
     if (modelStatusBadge) {
       modelStatusBadge.className = 'badge pulse-green';
-      if (modelStatusText) modelStatusText.textContent = 'FTT v2 Engine Connected';
+      if (modelStatusText) modelStatusText.textContent = `Live Model: ${ckptLabel}`;
+    }
+    if (engineDot) {
+      engineDot.className = 'engine-dot online';
+    }
+    if (engineStatusText) {
+      engineStatusText.innerHTML = `<strong>Live PyTorch Model Active:</strong> <code>${ckptLabel}</code> (Epoch ${health.epoch || 20} • Device: <code>${devLabel}</code>)`;
+    }
+    if (engineStatusBar) {
+      engineStatusBar.classList.add('online');
     }
   }
 
@@ -149,6 +184,15 @@ document.addEventListener('DOMContentLoaded', () => {
       modelStatusBadge.style.borderColor = 'rgba(6,182,212,0.4)';
       modelStatusBadge.style.background = 'rgba(6,182,212,0.1)';
       if (modelStatusText) modelStatusText.textContent = 'Benchmark Dataset Active';
+    }
+    if (engineDot) {
+      engineDot.className = 'engine-dot demo';
+    }
+    if (engineStatusText) {
+      engineStatusText.innerHTML = `<strong>In-Browser Demo Mode:</strong> Connect local or tunneled backend to run live <code>epoch_020.pth</code> inference on uploaded images`;
+    }
+    if (engineStatusBar) {
+      engineStatusBar.classList.remove('online');
     }
   }
 
@@ -225,7 +269,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
   fileInput.addEventListener('change', () => {
     if (fileInput.files && fileInput.files[0]) {
-      uploadAndAnalyze(fileInput.files[0]);
+      const selectedFile = fileInput.files[0];
+      fileInput.value = '';
+      uploadAndAnalyze(selectedFile);
     }
   });
 
@@ -304,27 +350,31 @@ document.addEventListener('DOMContentLoaded', () => {
   async function runSampleAnalysis(sampleId) {
     setUiLoading(true);
     try {
-      // 1. Use pre-computed benchmark result (instant, works offline)
-      if (window.DEMO_BENCHMARK_DATA?.results?.[sampleId]) {
-        await new Promise((r) => setTimeout(r, 40));
-        displayResults(window.DEMO_BENCHMARK_DATA.results[sampleId]);
-        return;
-      }
-
-      // 2. Try live backend if configured
-      if (backendOnline || activeApiBase) {
+      // 1. Run live PyTorch epoch_020.pth inference if backend is online
+      if (backendOnline) {
         try {
           const ep = activeApiBase
             ? `${activeApiBase}/api/classify_sample/${sampleId}`
             : `/api/classify_sample/${sampleId}`;
-          const response = await fetch(ep, { method: 'POST', signal: AbortSignal.timeout(3000) });
+          const response = await fetch(ep, { method: 'POST', signal: AbortSignal.timeout(8000) });
           if (response.ok) {
-            displayResults(await response.json());
+            const result = await response.json();
+            displayResults(result);
+            const ckpt = result.metadata?.checkpoint || 'epoch_020.pth';
+            const ms = result.metadata?.inference_time_ms ?? '';
+            showToast(`Live ${ckpt} sample analysis (${result.verdict}${ms ? ` • ${ms} ms` : ''})`);
             return;
           }
         } catch (err) {
-          console.warn('Backend sample fetch failed, using demo fallback:', err.message);
+          console.warn('Backend sample fetch failed, using precomputed epoch_020 result:', err.message);
         }
+      }
+
+      // 2. Use pre-computed epoch_020.pth benchmark result (instant, works offline/Vercel)
+      if (window.DEMO_BENCHMARK_DATA?.results?.[sampleId]) {
+        await new Promise((r) => setTimeout(r, 40));
+        displayResults(window.DEMO_BENCHMARK_DATA.results[sampleId]);
+        return;
       }
 
       // 3. Generate a demo result for samples without precomputed data
@@ -391,6 +441,9 @@ document.addEventListener('DOMContentLoaded', () => {
         if (response.ok) {
           const result = await response.json();
           displayResults(result);
+          const ckpt = result.metadata?.checkpoint || 'epoch_020.pth';
+          const ms = result.metadata?.inference_time_ms ?? '';
+          showToast(`Live ${ckpt} analysis complete (${result.verdict}${ms ? ` • ${ms} ms` : ''})`);
           setUiLoading(false);
           return;
         }
@@ -399,12 +452,12 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     }
 
-    // In-Browser Forensic Processor (Runs client-side when hosted on static Vercel/Render)
+    // In-Browser Forensic Processor (Runs client-side when hosted statically)
     try {
-      await new Promise((r) => setTimeout(r, 1200));
+      await new Promise((r) => setTimeout(r, 800));
       const simulatedResult = await runClientSideForensicAnalysis(file);
       displayResults(simulatedResult);
-      showToast('Analyzed via In-Browser Forensic Processor (Connect backend for full deep ViT)');
+      showToast('Analyzed via In-Browser Demo Fallback (Connect backend for live epoch_020.pth)');
     } catch (err) {
       console.error(err);
       alert(`Client analysis error: ${err.message}`);
@@ -617,9 +670,10 @@ document.addEventListener('DOMContentLoaded', () => {
     if (verdictTitle) verdictTitle.textContent = isTampered
       ? 'TAMPERED / FORGERY DETECTED'
       : 'AUTHENTIC IMAGE VERIFIED';
+    const ckptTag = data.metadata?.checkpoint ? ` • Model: ${data.metadata.checkpoint}` : '';
     if (verdictSubstatus) verdictSubstatus.textContent = isTampered
-      ? `Confidence: ${conf}% • Localized forensic anomalies detected`
-      : `Confidence: ${conf}% • Pristine image with coherent sensor pattern`;
+      ? `Confidence: ${conf}% • Localized forensic anomalies detected${ckptTag}`
+      : `Confidence: ${conf}% • Pristine image with coherent sensor pattern${ckptTag}`;
 
     const forgerType = data.forgery_classification?.predicted_type || 'Unknown';
     if (forgeryTypeChip) forgeryTypeChip.className = `forgery-type-chip ${isTampered ? 'tampered' : 'authentic'}`;
@@ -926,27 +980,30 @@ document.addEventListener('DOMContentLoaded', () => {
     btnTestBackend.addEventListener('click', async () => {
       const url = inputApiUrl.value.trim();
       modalTestStatus.innerHTML = `<span style="color: #38bdf8;">Testing connection to ${url || 'current host'}...</span>`;
-      const health = await probeBackend(url);
+      const health = await probeBackend(url, 3000);
       if (health && health.status === 'online') {
-        modalTestStatus.innerHTML = `<span style="color: #34d399;">✓ Connected! Device: ${health.device || 'active'}, Engine: ${health.engine || 'FTT v2'}</span>`;
+        const ckpt = health.checkpoint || 'epoch_020.pth';
+        modalTestStatus.innerHTML = `<span style="color: #34d399;">✓ Connected! Checkpoint: ${ckpt} (Epoch ${health.epoch || 20}) • Device: ${health.device || 'active'}</span>`;
       } else {
-        modalTestStatus.innerHTML = `<span style="color: #f87171;">✗ Unable to connect to /api/health. Check server and CORS.</span>`;
+        modalTestStatus.innerHTML = `<span style="color: #f87171;">✗ Unable to connect to /api/health. Ensure app.py is running and reachable.</span>`;
       }
     });
 
     btnSaveBackend.addEventListener('click', async () => {
       const url = inputApiUrl.value.trim().replace(/\/+$/, '');
       if (url) {
-        localStorage.setItem('forgesight_api_url', url);
+        localStorage.setItem('forensic_api_url', url);
+        localStorage.removeItem('forgesight_api_url');
         activeApiBase = url;
       } else {
+        localStorage.removeItem('forensic_api_url');
         localStorage.removeItem('forgesight_api_url');
         activeApiBase = '';
       }
       backendModal.style.display = 'none';
       await initBackendConnection();
       await loadSamples();
-      showToast('Backend configuration updated');
+      showToast(backendOnline ? 'Connected to live epoch_020.pth model backend' : 'Backend configuration cleared');
     });
   }
 
