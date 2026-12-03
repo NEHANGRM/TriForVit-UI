@@ -1,11 +1,11 @@
-# A Robust Multi-Task Vision Transformer Framework for Image Forgery Localization, Detection, and Classification 🔬
-### 23CSE498 – Project Phase II (External Review) • Team Number: 39
+# Unified Image Forgery Analysis via Parameter-Efficient Vision Foundation Model Adaptation
+### Team Number: 39 • Amrita Vishwa Vidyapeetham
 
 [![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new)
 [![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com)
 
 Interactive cyber-forensic web evaluation portal developed by **Team 39 (Amrita Vishwa Vidyapeetham)** for the research project:
-**A Robust Multi-Task Vision Transformer Framework for Image Forgery Localization, Detection, and Classification**.
+**Unified Image Forgery Analysis via Parameter-Efficient Vision Foundation Model Adaptation**.
 
 It pairs self-supervised Vision Transformer (DINOv3 ViT-S/16 + LoRA, r=64, α=128) representations with a specialized **Layer-4 Copy-Move Self-Correlation Branch** (48 px Chebyshev exclusion) and a GroupNorm convolutional mask decoder to achieve high-resolution, end-to-end image tampering detection, 512×512 pixel localization & binary segmentation masks, and multi-label forgery categorization.
 
@@ -24,7 +24,7 @@ It pairs self-supervised Vision Transformer (DINOv3 ViT-S/16 + LoRA, r=64, α=12
 - **Hierarchical Diagnostic Stages**:
   - **Stage 1 (DetectionHead)**: Binary classification (Authentic vs. Tampered) with confidence score and decision margin telemetry.
   - **Stage 2 (TypeHead)**: Multi-label classification breakdown (*Copy-Move*, *Splicing*, *Inpainting*).
-- **FTT v2 Architectural Tensor & Branch Outputs**:
+- **Multi-Task Architectural Tensor & Branch Outputs**:
   - *Mask Decoder Heatmap (`mask_logits`)*: Continuous 512×512 tampering probability map.
   - *Binary Segmentation Mask (`M ≥ τ`)*: Thresholded foreground tampering mask supervised with 7 px morphological edge-band weighting (`λ_edge = 20`).
   - *Layer-4 Copy-Move Affinity (`cm_map_logits`)*: 32×32 Chebyshev distance-masked (`dist > 3`, 48 px exclusion) mutual affinity matrix isolating cloned regions.
@@ -109,7 +109,7 @@ TriForVit-UI/
 │   └── style.css        # Responsive dark-mode cyber-forensic design system
 ├── js/
 │   ├── app.js           # Interactive UI logic, sliders, modal & hybrid API client
-│   └── demo_data.js     # Precomputed benchmark inference results (FTT v2 model)
+│   └── demo_data.js     # Precomputed benchmark inference results (epoch_020 model)
 ├── samples/             # Benchmark test images (JPG)
 ├── render.yaml          # Render Infrastructure-as-Code Blueprint
 ├── vercel.json          # Vercel deployment configuration & security headers
@@ -122,7 +122,6 @@ TriForVit-UI/
 
 ## 👥 Authors & Academic Credits
 
-- **Project**: Robust Patch-Based Hierarchical Framework for Image Forgery Detection and Classification
+- **Project**: Unified Image Forgery Analysis via Parameter-Efficient Vision Foundation Model Adaptation
 - **Team**: Team 39
-- **Course**: Final Year Project (IAPR)
-- **Model Engine**: FTT v2 (DINOv3 / ViT + LoRA + Self-Correlation Copy-Move Branch)
+- **Model Engine**: DINOv3 ViT-S/16 + LoRA + Self-Correlation Copy-Move Branch

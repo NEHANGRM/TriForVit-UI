@@ -1,6 +1,6 @@
 /**
- * app.js - Multi-Task Vision Transformer Forensic Web Application
- * Team 39 • Project Phase II (External Review)
+ * app.js - Unified Image Forgery Analysis Web Application
+ * Team 39 • Amrita Vishwa Vidyapeetham
  * Handles file uploads, benchmark sample switching, live split-slider viewer,
  * multi-stream feature telemetry, and hybrid Cloud Demo / Live Backend API modes.
  *
@@ -439,7 +439,7 @@ document.addEventListener('DOMContentLoaded', () => {
           regions_detected_count: isAuthentic ? 0 : 1,
           peak_anomaly_score: isAuthentic ? 0.021 : 0.887,
         },
-        metadata: { inference_time_ms: 68, model_name: 'FTT v2 DINOv3 ViT-S/16 + LoRA (Demo)', backend: 'In-Browser Demo' },
+        metadata: { inference_time_ms: 68, model_name: 'DINOv3 ViT-S/16 + LoRA (Demo)', backend: 'In-Browser Demo' },
         visualizations: {
           original: sample?.thumbnail_base64 || '',
           heatmap: sample?.thumbnail_base64 || '',
@@ -503,7 +503,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   // --------------------------------------------------------------------------
-  // Client-Side FTT v2 Preview Processor (Static Demo Fallback for Uploads)
+  // Client-Side Multi-Task Preview Processor (Static Demo Fallback for Uploads)
   // --------------------------------------------------------------------------
   async function runClientSideForensicAnalysis(file) {
     const imgBitmap = await createImageBitmap(file);
@@ -625,7 +625,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     return {
       status: 'success',
-      framework: 'FTT v2 (DINOv3 ViT-S/16 + LoRA + Copy-Move Branch — Static Preview)',
+      framework: 'Unified Multi-Task Forensic ViT (DINOv3 ViT-S/16 + LoRA + Copy-Move Branch — Static Preview)',
       verdict: 'Tampered',
       verdict_code: 1,
       is_tampered: true,
@@ -653,7 +653,7 @@ document.addEventListener('DOMContentLoaded', () => {
       },
       metadata: {
         inference_time_ms: 142,
-        model_name: 'FTT v2 In-Browser Preview (Connect backend for live epoch_020.pth)',
+        model_name: 'DINOv3 ViT-S/16 + LoRA In-Browser Preview (Connect backend for live epoch_020.pth)',
         backend: 'Static Canvas Preview',
       },
       visualizations: {
@@ -773,7 +773,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     if (singleBboxImg) singleBboxImg.src = bboxSrc;
 
-    // FTT v2 Branch & Head Outputs (Heatmap | Binary Mask | Layer-4 Copy-Move Affinity)
+    // Multi-Task Branch & Head Outputs (Heatmap | Binary Mask | Layer-4 Copy-Move Affinity)
     if (streamSpatialImg) streamSpatialImg.src = heatSrc || overlaySrc;
     if (streamFftImg) streamFftImg.src = maskSrc;
     if (streamNoiseImg) streamNoiseImg.src = cmSrc;
@@ -1134,7 +1134,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   if (btnPlayWalkthrough) {
     btnPlayWalkthrough.addEventListener('click', () => {
-      showToast('Interactive Demonstration Tour: Click any sample to run live FTT v2 inference!');
+      showToast('Interactive Demonstration Tour: Click any sample to run live multi-task inference!');
       switchView('lab');
     });
   }
