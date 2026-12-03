@@ -266,14 +266,6 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     applySampleFilter(activeFilter);
-
-    // Preload the first benchmark sample on initial load without scrolling
-    if (!currentAnalysisData && samples.length > 0) {
-      const firstCard = samplesGrid.querySelector('.sample-card');
-      if (firstCard) firstCard.classList.add('active');
-      activeSampleId = samples[0].id;
-      runSampleAnalysis(samples[0].id, { scroll: false });
-    }
   }
 
   function applySampleFilter(category) {
@@ -1003,6 +995,8 @@ document.addEventListener('DOMContentLoaded', () => {
   if (btnNewAnalysis) {
     btnNewAnalysis.addEventListener('click', () => {
       currentAnalysisData = null;
+      activeSampleId = null;
+      document.querySelectorAll('.sample-card').forEach((c) => c.classList.remove('active'));
       if (resultsSection) resultsSection.classList.remove('active');
       window.scrollTo({ top: 0, behavior: 'smooth' });
     });
