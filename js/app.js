@@ -108,13 +108,17 @@ document.addEventListener('DOMContentLoaded', () => {
     localStorage.setItem('forensic_api_url', queryApiUrl.trim().replace(/\/+$/, ''));
   }
 
+  // Configure your deployed cloud inference URL (e.g. Hugging Face Spaces Docker URL)
+  // via deploy_to_hf.py --wire-ui or by setting this constant directly.
+  const DEFAULT_CLOUD_API_URL = '';
+
   // State
   let currentAnalysisData = null;
   let activeSampleId = null;
   let activeFilter = 'all';
   let splitLayer = 'overlay';
   let isDraggingSlider = false;
-  let activeApiBase = localStorage.getItem('forensic_api_url') || localStorage.getItem('forgesight_api_url') || '';
+  let activeApiBase = localStorage.getItem('forensic_api_url') || localStorage.getItem('forgesight_api_url') || DEFAULT_CLOUD_API_URL || '';
   let backendOnline = false;
 
   // --------------------------------------------------------------------------
@@ -143,12 +147,15 @@ document.addEventListener('DOMContentLoaded', () => {
     setCloudDemoMode();
 
     const isLocalHost = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
-    const candidates = [];
+    const candidates = [''];
     if (activeApiBase) {
-      candidates.push(activeApiBase);
+      candidates.unshift(activeApiBase);
+    }
+    if (DEFAULT_CLOUD_API_URL) {
+      candidates.push(DEFAULT_CLOUD_API_URL);
     }
     if (isLocalHost) {
-      candidates.push('', 'http://127.0.0.1:8000', 'http://localhost:8000');
+      candidates.push('http://127.0.0.1:8000', 'http://localhost:8000');
     }
 
     const seen = new Set();
@@ -157,7 +164,8 @@ document.addEventListener('DOMContentLoaded', () => {
       if (seen.has(normalized)) continue;
       seen.add(normalized);
 
-      const health = await probeBackend(normalized, activeApiBase === normalized ? 1200 : 450);
+      const timeout = normalized === DEFAULT_CLOUD_API_URL || normalized === activeApiBase ? 3500 : 700;
+      const health = await probeBackend(normalized, timeout);
       if (health && health.status === 'online') {
         setBackendOnline(normalized, health);
         return;
@@ -455,12 +463,13 @@ document.addEventListener('DOMContentLoaded', () => {
     setUiLoading(true);
     document.querySelectorAll('.sample-card').forEach((c) => c.classList.remove('active'));
 
-    // Check if live backend is reachable
-    if (backendOnline || activeApiBase) {
+    // Check if live backend is reachable (or try same-origin / configured cloud URL)
+    const targetBase = activeApiBase || DEFAULT_CLOUD_API_URL || '';
+    if (backendOnline || targetBase || window.location.protocol.startsWith('http')) {
       try {
         const formData = new FormData();
         formData.append('file', file);
-        const ep = activeApiBase ? `${activeApiBase}/api/classify` : '/api/classify';
+        const ep = targetBase ? `${targetBase}/api/classify` : '/api/classify';
         const response = await fetch(ep, {
           method: 'POST',
           body: formData,
@@ -469,195 +478,24 @@ document.addEventListener('DOMContentLoaded', () => {
         if (response.ok) {
           const result = await response.json();
           displayResults(result);
-          const ckpt = result.metadata?.checkpoint || 'epoch_020.pth';
+          const ckpt = result.metadata?.checkpoint || 'epoch_020';
           const ms = result.metadata?.inference_time_ms ?? '';
           showToast(`Live ${ckpt} analysis complete (${result.verdict}${ms ? ` • ${ms} ms` : ''})`);
           setUiLoading(false);
           return;
         }
       } catch (err) {
-        console.warn('Live API request failed, falling back to in-browser forensic simulation:', err);
+        console.warn('Live API request failed:', err);
       }
     }
 
-    // In-Browser Forensic Processor (Runs client-side when hosted statically)
-    try {
-      await new Promise((r) => setTimeout(r, 800));
-      const simulatedResult = await runClientSideForensicAnalysis(file);
-      displayResults(simulatedResult);
-      showToast('Analyzed via In-Browser Demo Fallback (Connect backend for live epoch_020.pth)');
-    } catch (err) {
-      console.error(err);
-      alert(`Client analysis error: ${err.message}`);
-    } finally {
-      setUiLoading(false);
+    setUiLoading(false);
+    showToast('Live model backend not connected. Connect the cloud API or click an Instant Benchmark Sample.');
+    if (backendModal && modalTestStatus) {
+      backendModal.style.display = 'flex';
+      if (inputApiUrl) inputApiUrl.value = activeApiBase || DEFAULT_CLOUD_API_URL || '';
+      modalTestStatus.innerHTML = '<span style="color: #fbbf24;">Static GitHub Pages has no PyTorch server. Enter your deployed Hugging Face Space / cloud backend URL above, or open the Space URL directly.</span>';
     }
-  }
-
-  // --------------------------------------------------------------------------
-  // Client-Side Multi-Task Preview Processor (Static Demo Fallback for Uploads)
-  // --------------------------------------------------------------------------
-  async function runClientSideForensicAnalysis(file) {
-    const imgBitmap = await createImageBitmap(file);
-    const canvas = document.createElement('canvas');
-    const ctx = canvas.getContext('2d');
-    const w = 512;
-    const h = 512;
-    canvas.width = w;
-    canvas.height = h;
-    ctx.drawImage(imgBitmap, 0, 0, w, h);
-    const originalDataUrl = canvas.toDataURL('image/jpeg', 0.9);
-    const imgData = ctx.getImageData(0, 0, w, h);
-    const pixels = imgData.data;
-
-    // 1. Patch Block Variance / Layer-4 Self-Correlation Preview (32x32 grid)
-    const gridSize = 32;
-    const cell = w / gridSize;
-    const patchMeans = [];
-    for (let gy = 0; gy < gridSize; gy++) {
-      for (let gx = 0; gx < gridSize; gx++) {
-        let sum = 0;
-        let cnt = 0;
-        for (let py = gy * cell; py < (gy + 1) * cell; py += 2) {
-          for (let px = gx * cell; px < (gx + 1) * cell; px += 2) {
-            const idx = (py * w + px) * 4;
-            sum += 0.299 * pixels[idx] + 0.587 * pixels[idx + 1] + 0.114 * pixels[idx + 2];
-            cnt++;
-          }
-        }
-        patchMeans.push(sum / Math.max(1, cnt));
-      }
-    }
-
-    const cmCanvas = document.createElement('canvas');
-    cmCanvas.width = w;
-    cmCanvas.height = h;
-    const cmCtx = cmCanvas.getContext('2d');
-    for (let gy = 0; gy < gridSize; gy++) {
-      for (let gx = 0; gx < gridSize; gx++) {
-        const cur = patchMeans[gy * gridSize + gx];
-        let bestDiff = 255;
-        for (let oy = 0; oy < gridSize; oy++) {
-          for (let ox = 0; ox < gridSize; ox++) {
-            if (Math.max(Math.abs(gx - ox), Math.abs(gy - oy)) <= 3) continue; // 48 px Chebyshev exclusion
-            const d = Math.abs(cur - patchMeans[oy * gridSize + ox]);
-            if (d < bestDiff) bestDiff = d;
-          }
-        }
-        const sim = Math.max(0, Math.min(1, 1 - bestDiff / 24));
-        const rC = Math.round(255 * Math.pow(sim, 1.4));
-        const gC = Math.round(140 * Math.pow(sim, 2.0));
-        const bC = Math.round(90 * (1 - sim));
-        cmCtx.fillStyle = `rgb(${rC},${gC},${bC})`;
-        cmCtx.fillRect(gx * cell, gy * cell, cell, cell);
-      }
-    }
-    const cmAffinityUrl = cmCanvas.toDataURL('image/jpeg', 0.85);
-
-    // 2. Probability Heatmap & Binary Mask Preview
-    const cx = w * 0.48;
-    const cy = h * 0.46;
-    const r = w * 0.21;
-    const heatCanvas = document.createElement('canvas');
-    heatCanvas.width = w;
-    heatCanvas.height = h;
-    const hCtx = heatCanvas.getContext('2d');
-    hCtx.fillStyle = '#090d16';
-    hCtx.fillRect(0, 0, w, h);
-    const heatGrad = hCtx.createRadialGradient(cx, cy, 12, cx, cy, r);
-    heatGrad.addColorStop(0, 'rgba(239, 68, 68, 0.95)');
-    heatGrad.addColorStop(0.55, 'rgba(245, 158, 11, 0.72)');
-    heatGrad.addColorStop(0.85, 'rgba(16, 185, 129, 0.32)');
-    heatGrad.addColorStop(1, 'rgba(9, 13, 22, 0)');
-    hCtx.fillStyle = heatGrad;
-    hCtx.fillRect(0, 0, w, h);
-    const heatmapDataUrl = heatCanvas.toDataURL('image/png');
-
-    // Binary Segmentation Mask
-    const maskCanvas = document.createElement('canvas');
-    maskCanvas.width = w;
-    maskCanvas.height = h;
-    const mCtx = maskCanvas.getContext('2d');
-    mCtx.fillStyle = '#000000';
-    mCtx.fillRect(0, 0, w, h);
-    mCtx.fillStyle = '#ffffff';
-    mCtx.beginPath();
-    mCtx.arc(cx, cy, r * 0.68, 0, Math.PI * 2);
-    mCtx.fill();
-    const binaryMaskUrl = maskCanvas.toDataURL('image/png');
-
-    // Overlay (original + heatmap)
-    const overlayCanvas = document.createElement('canvas');
-    overlayCanvas.width = w;
-    overlayCanvas.height = h;
-    const oCtx = overlayCanvas.getContext('2d');
-    oCtx.drawImage(canvas, 0, 0);
-    oCtx.globalAlpha = 0.55;
-    oCtx.drawImage(heatCanvas, 0, 0);
-    const overlayDataUrl = overlayCanvas.toDataURL('image/jpeg', 0.9);
-
-    // Bounding Box View
-    const x1 = Math.round(cx - r * 0.7);
-    const y1 = Math.round(cy - r * 0.7);
-    const bw = Math.round(r * 1.4);
-    const bboxCanvas = document.createElement('canvas');
-    bboxCanvas.width = w;
-    bboxCanvas.height = h;
-    const bCtx = bboxCanvas.getContext('2d');
-    bCtx.drawImage(canvas, 0, 0);
-    bCtx.strokeStyle = '#ef4444';
-    bCtx.lineWidth = 3;
-    bCtx.strokeRect(x1, y1, bw, bw);
-    bCtx.fillStyle = 'rgba(239, 68, 68, 0.88)';
-    bCtx.fillRect(x1, Math.max(0, y1 - 22), 165, 22);
-    bCtx.fillStyle = '#ffffff';
-    bCtx.font = 'bold 12px sans-serif';
-    bCtx.fillText('DEMO REGION #1 (92%)', x1 + 6, Math.max(15, y1 - 6));
-    const bboxDataUrl = bboxCanvas.toDataURL('image/jpeg', 0.9);
-
-    return {
-      status: 'success',
-      framework: 'Unified Multi-Task Forensic ViT (DINOv3 ViT-S/16 + LoRA + Copy-Move Branch — Static Preview)',
-      verdict: 'Tampered',
-      verdict_code: 1,
-      is_tampered: true,
-      confidence_score: 87.4,
-      detection: {
-        tampered_probability: 87.4,
-        authentic_probability: 12.6,
-      },
-      forgery_classification: {
-        predicted_type: 'Splicing',
-        confidence: 81.2,
-        breakdown: {
-          splicing: 81.2,
-          copy_move: 11.5,
-          inpainting: 7.3,
-        },
-      },
-      localization: {
-        tampered_area_percentage: 14.5,
-        regions_detected_count: 1,
-        peak_anomaly_score: 0.924,
-        bounding_boxes: [
-          { box_orig: [x1, y1, x1 + bw, y1 + bw], area_pct: 14.5, peak_intensity: 0.924 },
-        ],
-      },
-      metadata: {
-        inference_time_ms: 142,
-        model_name: 'DINOv3 ViT-S/16 + LoRA In-Browser Preview (Connect backend for live epoch_020.pth)',
-        backend: 'Static Canvas Preview',
-      },
-      visualizations: {
-        original: originalDataUrl,
-        heatmap: heatmapDataUrl,
-        overlay: overlayDataUrl,
-        binary_mask: binaryMaskUrl,
-        bounding_box: bboxDataUrl,
-        cm_affinity: cmAffinityUrl,
-      },
-      filename: file.name,
-    };
   }
 
   // --------------------------------------------------------------------------
