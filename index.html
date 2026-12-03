@@ -12,7 +12,7 @@
  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
  
  <!-- Cyber-Forensics Stylesheet with Cache Busting -->
- <link rel="stylesheet" href="css/style.css?v=2.8.0">
+ <link rel="stylesheet" href="css/style.css?v=2.9.0">
 
  <!-- Critical Layout CSS -->
  <style>
@@ -157,11 +157,10 @@
  <p>Powered by <strong>DINOv3 ViT-S/16 + QKV LoRA (r=64, α=128)</strong>, a <strong>Layer-4 Dense Self-Correlation Copy-Move Branch (48 px Chebyshev exclusion)</strong>, and a GroupNorm convolutional decoder outputting dense 512×512 masks, binary segmentations, authenticity verdicts, and multi-label types.</p>
  <div class="telemetry-strip">
    <span class="telemetry-chip">Checkpoint: <strong>epoch_020.pth</strong></span>
-   <span class="telemetry-chip">Image Acc: <strong>98.90%</strong></span>
-   <span class="telemetry-chip">ROC-AUC: <strong>0.9994</strong></span>
-   <span class="telemetry-chip">Pixel-F1: <strong>64.88%</strong></span>
-   <span class="telemetry-chip">Pixel-IoU: <strong>54.86%</strong></span>
-   <span class="telemetry-chip">Val Score: <strong>0.8507</strong></span>
+   <span class="telemetry-chip">Image ROC-AUC: <strong>0.9993</strong></span>
+   <span class="telemetry-chip">Detection Accuracy: <strong>98.65%</strong></span>
+   <span class="telemetry-chip">Pixel-F1: <strong>0.6594</strong></span>
+   <span class="telemetry-chip">Type Macro-F1: <strong>0.9011</strong></span>
  </div>
  <div style="margin-top: 1.25rem; display: flex; justify-content: center; gap: 0.85rem;">
  <button type="button" class="btn-secondary" id="btn-goto-docs" style="background: rgba(6,182,212,0.12); border-color: rgba(6,182,212,0.4); color: #a5f3fc; font-weight: 600;">
@@ -653,7 +652,7 @@
  <span>Team:</span> <strong>Team 39</strong>
  </div>
  <div class="docs-meta-pill">
- <span>Guide:</span> <strong>Ms. Sruthi CJ (Assistant Professor)</strong>
+ <span>Guide:</span> <strong>Dr. Sruthi CJ (Assistant Professor)</strong>
  </div>
  </div>
  </header>
@@ -998,7 +997,7 @@
  </div>
  <div>
  <span style="font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--cyan); font-weight: 700;">Project Guide & Supervisor</span>
- <h3 style="font-size: 1.35rem; color: #ffffff; margin: 0.2rem 0;">Ms. Sruthi CJ</h3>
+ <h3 style="font-size: 1.35rem; color: #ffffff; margin: 0.2rem 0;">Dr. Sruthi CJ</h3>
  <p style="font-size: 0.88rem; color: var(--text-secondary); margin-bottom: 0.35rem;">Assistant Professor, Department of Computer Science & Engineering</p>
  <p style="font-size: 0.82rem; color: var(--text-muted);">School of Computing, Amrita Vishwa Vidyapeetham, Coimbatore, Tamil Nadu, India</p>
  </div>
@@ -1032,33 +1031,21 @@
  <tbody>
  <tr>
  <td style="font-weight: 600; color: #f8fafc;">Stage 1 Detection</td>
- <td>Image Accuracy / F1 / ROC-AUC</td>
- <td>98.90% Acc • 99.15% F1 • 0.9994 AUC</td>
- <td>Mask-calibrated binary tamper detection (0.17% FPR @ 95% TPR)</td>
+ <td>Detection Accuracy / Image ROC-AUC</td>
+ <td>98.65% Accuracy • 0.9993 ROC-AUC</td>
+ <td>Mask-calibrated binary tamper detection</td>
  </tr>
  <tr>
  <td style="font-weight: 600; color: #f8fafc;">Stage 2 Classification</td>
- <td>Copy-Move AP / F1</td>
- <td>95.13% AP • 89.69% F1</td>
- <td>Layer-4 Chebyshev non-local correlation branch</td>
- </tr>
- <tr>
- <td style="font-weight: 600; color: #f8fafc;">Stage 2 Classification</td>
- <td>Splicing AP / F1</td>
- <td>88.49% AP • 83.20% F1</td>
- <td>Multi-label transformer global + patch boundary cues</td>
- </tr>
- <tr>
- <td style="font-weight: 600; color: #f8fafc;">Stage 2 Classification</td>
- <td>Inpainting AP / F1</td>
- <td>99.92% AP • 98.29% F1</td>
- <td>Multi-label forgery type head classification</td>
+ <td>Type Macro-F1</td>
+ <td>0.9011 Macro-F1</td>
+ <td>Multi-label Copy-Move, Splicing &amp; Inpainting classification</td>
  </tr>
  <tr class="highlight-row">
  <td>Stage 3 Localization</td>
- <td>Pixel-F1 / Pixel-IoU / Composite Score</td>
- <td>64.88% Pixel-F1 • 54.86% IoU • 0.8507 Composite</td>
- <td>512×512 GroupNorm decoder + 7 px edge band (0.13% false alarm area)</td>
+ <td>Pixel-F1</td>
+ <td>0.6594 Pixel-F1</td>
+ <td>512×512 GroupNorm decoder + 7 px edge band supervision</td>
  </tr>
  </tbody>
  </table>
@@ -1066,28 +1053,28 @@
 
  <!-- Key Quantitative Callouts -->
  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; margin-top: 1.25rem;">
- <div style="background: rgba(6,182,212,0.08); border: 1px solid rgba(6,182,212,0.3); border-radius: var(--radius-sm); padding: 1rem;">
- <div style="font-size: 1.4rem; font-weight: 800; color: var(--cyan); font-family: var(--font-mono);">98.90%</div>
- <div style="font-size: 0.85rem; color: #ffffff; font-weight: 600; margin-top: 0.2rem;">Image Accuracy</div>
- <div style="font-size: 0.78rem; color: var(--text-secondary); margin-top: 0.2rem;">Precision 99.24% / Recall 99.05% on validation set.</div>
+ <div style="background: rgba(16,185,129,0.08); border: 1px solid rgba(16,185,129,0.3); border-radius: var(--radius-sm); padding: 1rem;">
+ <div style="font-size: 1.4rem; font-weight: 800; color: var(--emerald); font-family: var(--font-mono);">0.9993</div>
+ <div style="font-size: 0.85rem; color: #ffffff; font-weight: 600; margin-top: 0.2rem;">Image ROC-AUC</div>
+ <div style="font-size: 0.78rem; color: var(--text-secondary); margin-top: 0.2rem;">Image-level authenticity separability on validation set.</div>
  </div>
 
- <div style="background: rgba(16,185,129,0.08); border: 1px solid rgba(16,185,129,0.3); border-radius: var(--radius-sm); padding: 1rem;">
- <div style="font-size: 1.4rem; font-weight: 800; color: var(--emerald); font-family: var(--font-mono);">0.9994</div>
- <div style="font-size: 0.85rem; color: #ffffff; font-weight: 600; margin-top: 0.2rem;">Image ROC-AUC</div>
- <div style="font-size: 0.78rem; color: var(--text-secondary); margin-top: 0.2rem;">0.17% false positive rate at 95% true positive rate.</div>
+ <div style="background: rgba(6,182,212,0.08); border: 1px solid rgba(6,182,212,0.3); border-radius: var(--radius-sm); padding: 1rem;">
+ <div style="font-size: 1.4rem; font-weight: 800; color: var(--cyan); font-family: var(--font-mono);">98.65%</div>
+ <div style="font-size: 0.85rem; color: #ffffff; font-weight: 600; margin-top: 0.2rem;">Detection Accuracy</div>
+ <div style="font-size: 0.78rem; color: var(--text-secondary); margin-top: 0.2rem;">Binary tamper detection accuracy across validation images.</div>
  </div>
 
  <div style="background: rgba(99,102,241,0.08); border: 1px solid rgba(99,102,241,0.3); border-radius: var(--radius-sm); padding: 1rem;">
- <div style="font-size: 1.4rem; font-weight: 800; color: #a5b4fc; font-family: var(--font-mono);">64.88%</div>
- <div style="font-size: 0.85rem; color: #ffffff; font-weight: 600; margin-top: 0.2rem;">Pixel Localization F1</div>
- <div style="font-size: 0.78rem; color: var(--text-secondary); margin-top: 0.2rem;">54.86% Pixel-IoU with 0.13% false alarm area on authentic images.</div>
+ <div style="font-size: 1.4rem; font-weight: 800; color: #a5b4fc; font-family: var(--font-mono);">0.6594</div>
+ <div style="font-size: 0.85rem; color: #ffffff; font-weight: 600; margin-top: 0.2rem;">Pixel-F1</div>
+ <div style="font-size: 0.78rem; color: var(--text-secondary); margin-top: 0.2rem;">Dense 512×512 mask localization F1 score.</div>
  </div>
 
  <div style="background: rgba(245,158,11,0.08); border: 1px solid rgba(245,158,11,0.3); border-radius: var(--radius-sm); padding: 1rem;">
- <div style="font-size: 1.4rem; font-weight: 800; color: var(--amber); font-family: var(--font-mono);">0.8507</div>
- <div style="font-size: 0.85rem; color: #ffffff; font-weight: 600; margin-top: 0.2rem;">Composite Val Score</div>
- <div style="font-size: 0.78rem; color: var(--text-secondary); margin-top: 0.2rem;">Balanced multi-task checkpoint score at Epoch 20.</div>
+ <div style="font-size: 1.4rem; font-weight: 800; color: var(--amber); font-family: var(--font-mono);">0.9011</div>
+ <div style="font-size: 0.85rem; color: #ffffff; font-weight: 600; margin-top: 0.2rem;">Type Macro-F1</div>
+ <div style="font-size: 0.78rem; color: var(--text-secondary); margin-top: 0.2rem;">Macro-averaged classification F1 across forgery types.</div>
  </div>
  </div>
  </div>
@@ -1273,7 +1260,7 @@
  </div>
 
  <!-- Scripts with Cache Busting -->
- <script src="js/demo_data.js?v=2.8.0"></script>
- <script src="js/app.js?v=2.8.0"></script>
+ <script src="js/demo_data.js?v=2.9.0"></script>
+ <script src="js/app.js?v=2.9.0"></script>
 </body>
 </html>
